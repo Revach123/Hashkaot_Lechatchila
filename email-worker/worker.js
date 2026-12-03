@@ -2,6 +2,7 @@
 //
 //   * מייל שיש בו "הצטרפות" (בנושא או בגוף) - שולח לפונה את טופס ההצטרפות (דרך https://lehathila.com/api/join-request).
 //     המייל הזה לא מועבר ל-Gmail, כדי שלא ייווצר מעגל (Gmail מעביר "הצטרפות" לכאן).
+//     כולל מייל שהועבר (Fwd / הועבר) - הטופס נשלח למי שהעביר אותו. תשובה (Re) עוברת ל-Gmail.
 //   * כל מייל אחר - מועבר כמו שהוא ל-FORWARD_TO (Gmail).
 //
 // הגדרות ב-Worker (Settings ← Variables and Secrets):
@@ -24,8 +25,11 @@ export default {
     const sender = firstAddress(h["reply-to"]) || firstAddress(h["from"]) || String(message.from || "").toLowerCase();
     const autoMail = /^(auto-|yes)/i.test(h["auto-submitted"] || "") || /bulk|junk|list|auto_reply/i.test(h["precedence"] || "")
       || /mailer-daemon|postmaster|noreply|no-reply/i.test(sender) || sender.endsWith("@lehathila.com");
+    // מייל שהועבר (Forward) עם "הצטרפות" - גם השולח שהעביר אותו מקבל את הטופס
+    const isForward = /^\s*(fw|fwd|הועבר|העבר|הועברה)\s*:/i.test(mail.subject)
+      || /-{3,}\s*(forwarded message|הודעה שהועברה|הודעה מועברת)/i.test(mail.text);
     // תשובה למייל ששלחנו (בנושא שלו יש "הצטרפות") היא פנייה רגילה - עוברת ל-Gmail
-    const isReply = !!h["in-reply-to"] || /^\s*(re|fw|fwd|השב|תגובה)\s*:/i.test(mail.subject);
+    const isReply = !isForward && (!!h["in-reply-to"] || /^\s*(re|השב|תגובה)\s*:/i.test(mail.subject));
     const isJoin = !autoMail && !isReply && KEYWORD.test(mail.subject + "\n" + mail.text);
 
     if (!isJoin) return message.forward(forwardTo);
