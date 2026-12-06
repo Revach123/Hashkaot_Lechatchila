@@ -35,6 +35,16 @@
 יומן השליחות: `SELECT * FROM join_requests ORDER BY id DESC;`
 
 ## דף ניהול
-`https://lehathila.com/admin.html` - רשימת הנרשמים, סטטיסטיקה, סינון, ייצוא CSV, מחיקה, ויומן מיילי ההצטרפות.
-הגנה: Cloudflare Access (אפליקציה "ניהול רישומים"), והקוד מאמת את ה-JWT של Access - משתנים ב-Pages: `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`.
-אופציונלי: סיסמה נוספת בסוד `ADMIN_KEY`. ה-API: `functions/api/admin/data.js`, האימות: `functions/api/admin/_auth.js`.
+`https://lehathila.com/admin` - רשימת הנרשמים, סטטיסטיקה, סינון, ייצוא CSV, מחיקה, ויומן מיילי ההצטרפות.
+
+**כניסה:** עם חשבון Google, לפי רשימת מיילים מורשים. אימות חד-פעמי, ואחר כך הדפדפן נזכר (cookie מאובטח; החיבורים בטבלה `admin_sessions`, שנוצרת לבד). כל כניסה מאריכה את התוקף בשנה, כך שדפדפן שבשימוש לא יתבקש לאמת שוב.
+"יציאה" מנתקת את הדפדפן; הסרת מייל מ-`ADMIN_EMAILS` מנתקת מיד את כל הדפדפנים שלו.
+
+הגדרה (פעם אחת):
+1. ב-[Google Cloud Console](https://console.cloud.google.com/apis/credentials): Create credentials ← OAuth client ID ← Web application.
+   ב-Authorized JavaScript origins: `https://lehathila.com` (ואם צריך גם `https://www.lehathila.com`). אין צורך ב-Redirect URI ולא ב-Client secret.
+   (אם מתבקשים קודם להגדיר OAuth consent screen - External, שם האפליקציה ומייל, בלי scopes נוספים.)
+2. ב-Pages ← Settings ← Variables (Text): `GOOGLE_CLIENT_ID` = ה-Client ID, `ADMIN_EMAILS` = המיילים המורשים, מופרדים בפסיק. אחר כך Deployments ← Retry deployment.
+
+אופציונלי: Cloudflare Access (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`) עדיין נתמך.
+ה-API: `functions/api/admin/data.js`, הכניסה: `functions/api/admin/login.js`, האימות: `functions/api/admin/_auth.js`.

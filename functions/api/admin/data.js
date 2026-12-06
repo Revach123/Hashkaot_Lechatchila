@@ -24,7 +24,7 @@ export async function onRequest({ request, env }) {
     }
     if (request.method === "GET") {
       const { results } = await db.prepare(`SELECT * FROM registrations ORDER BY id DESC`).all();
-      return json({ ok: true, rows: results, user: auth.user }, 200, NO_STORE);
+      return json({ ok: true, rows: results, user: auth.user }, 200, auth.cookie ? { ...NO_STORE, "Set-Cookie": auth.cookie } : NO_STORE);
     }
     if (request.method === "DELETE") {
       const id = Number(url.searchParams.get("id"));
