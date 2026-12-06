@@ -1,7 +1,8 @@
 // אימות לדף הניהול.
 //  1. כניסה עם חשבון Google (ברירת המחדל): הדפדפן מקבל מ-Google אסימון (ID token), השרת מאמת אותו
 //     ובודק שהמייל ברשימת המורשים. אחרי אימות אחד הדפדפן נזכר - נשמר בו cookie לשנה, והחיבור נרשם
-//     בטבלה admin_sessions ב-D1 (נוצרת אוטומטית).
+//     בטבלה admin_sessions ב-D1 (נוצרת אוטומטית). כל כניסה לדף מאריכה את התוקף בשנה נוספת, כך שדפדפן
+//     שנכנסים ממנו לפחות פעם בשנה לא יתבקש לאמת שוב.
 //     משתנים ב-Pages (Text): GOOGLE_CLIENT_ID (ה-Client ID מ-Google Cloud), ADMIN_EMAILS (מיילים מורשים, מופרדים בפסיק).
 //     הסרת מייל מ-ADMIN_EMAILS מנתקת מיד את כל הדפדפנים שלו.
 //  2. Cloudflare Access (אופציונלי): בקשה שעברה את Access מגיעה עם הכותרת Cf-Access-Jwt-Assertion.
@@ -75,6 +76,7 @@ export async function verifyGoogle(credential, env) {
 }
 
 // ---------- חיבורים שמורים (זכירת הדפדפן) ----------
+const sessionCookie = (token) => `${COOKIE}=${token}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${SESSION_DAYS * 86400}`;
 const SESSIONS_SQL = `CREATE TABLE IF NOT EXISTS admin_sessions (
   token_hash TEXT PRIMARY KEY, email TEXT NOT NULL, created_at TEXT NOT NULL,
   expires_at TEXT NOT NULL, last_seen TEXT, user_agent TEXT)`;
@@ -96,7 +98,7 @@ export async function createSession(env, email, request) {
   await db.prepare(`DELETE FROM admin_sessions WHERE expires_at < ?`).bind(now.toISOString()).run();
   await db.prepare(`INSERT INTO admin_sessions (token_hash, email, created_at, expires_at, last_seen, user_agent) VALUES (?,?,?,?,?,?)`)
     .bind(await sha256(token), email, now.toISOString(), exp.toISOString(), now.toISOString(), (request.headers.get("User-Agent") || "").slice(0, 200)).run();
-  return `${COOKIE}=${token}; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=${SESSION_DAYS * 86400}`;
+  return sessionCookie(token);
 }
 
 export async function deleteSession(env, request) {
@@ -105,19 +107,22 @@ export async function deleteSession(env, request) {
   try { await getDb(env).prepare(`DELETE FROM admin_sessions WHERE token_hash = ?`).bind(await sha256(token)).run(); } catch { /* אין טבלה */ }
 }
 
+/** { user, cookie } - cookie מוחזר כשהתוקף הוארך (פעם ביום לכל היותר), ויש לשלוח אותו ב-Set-Cookie */
 async function sessionUser(request, env) {
   const token = readCookie(request);
-  if (!token) return "";
+  if (!token) return {};
   try {
     const db = getDb(env);
     const hash = await sha256(token);
     const row = await db.prepare(`SELECT email, expires_at, last_seen FROM admin_sessions WHERE token_hash = ?`).bind(hash).first();
-    if (!row || row.expires_at < new Date().toISOString() || !isAdminEmail(env, row.email)) return "";
-    if (!row.last_seen || Date.now() - Date.parse(row.last_seen) > 3600e3)
-      await db.prepare(`UPDATE admin_sessions SET last_seen = ? WHERE token_hash = ?`).bind(new Date().toISOString(), hash).run();
-    return row.email;
+    const now = new Date();
+    if (!row || row.expires_at < now.toISOString() || !isAdminEmail(env, row.email)) return {};
+    if (row.last_seen && now - Date.parse(row.last_seen) < 864e5) return { user: row.email };
+    const exp = new Date(now.getTime() + SESSION_DAYS * 864e5).toISOString();
+    await db.prepare(`UPDATE admin_sessions SET last_seen = ?, expires_at = ? WHERE token_hash = ?`).bind(now.toISOString(), exp, hash).run();
+    return { user: row.email, cookie: sessionCookie(token) };
   } catch {
-    return "";
+    return {};
   }
 }
 
@@ -138,12 +143,12 @@ export function sameOrigin(request) {
   try { return new URL(origin).host === new URL(request.url).host; } catch { return false; }
 }
 
-/** { ok, user, configured } */
+/** { ok, user, configured, cookie } */
 export async function adminAuth(request, env) {
   const accessOn = !!(env.ACCESS_TEAM_DOMAIN && env.ACCESS_AUD);
   if (!accessOn && !googleOn(env)) return { ok: false, configured: false };
   if (!sameOrigin(request)) return { ok: false, configured: true };
-  if (googleOn(env)) { const u = await sessionUser(request, env); if (u) return { ok: true, user: u, configured: true }; }
+  if (googleOn(env)) { const s = await sessionUser(request, env); if (s.user) return { ok: true, user: s.user, cookie: s.cookie, configured: true }; }
   if (accessOn) { const u = await accessUser(request, env); if (u) return { ok: true, user: u, configured: true }; }
   return { ok: false, configured: true };
 }
