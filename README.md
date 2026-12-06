@@ -11,6 +11,9 @@
 - `email-worker/worker.js` - Worker שמקבל מיילים ל-info@lehathila.com: "הצטרפות" ← שליחת הטופס, כל השאר ← Gmail
 - `schema.sql` - טבלת `registrations`
 - `fonts/` - גופני Heebo ו-Frank Ruhl Libre
+- `letters/` - מכתבי גדולי ההוראה (PDF ותמונות לאתר)
+- `booklet/` - חוברת המידע: `hoveret.pdf`, המקור `src/index.html` וסקריפט הבנייה `build.js` (גישה רק מדף הניהול)
+- `functions/booklet/_middleware.js` - מגביל את `/booklet/*` למשתמשי דף הניהול
 
 ## הקמה ב-Cloudflare (פעם אחת)
 1. **D1:** Storage & Databases ← D1 ← Create, בשם `lehathila_db`. בלשונית Console מריצים את תוכן `schema.sql`.
@@ -19,9 +22,15 @@
 3. **Binding:** בפרויקט ← Settings ← Bindings ← Add ← D1 database: שם המשתנה `Lechatchila`, המסד `lehathila_db`. אחר כך Deployments ← Retry deployment.
 4. **דומיין:** בפרויקט ← Custom domains ← `lehathila.com` (ואם רוצים גם `www.lehathila.com`).
 
-## קבצים שחסרים
-- **לוגו:** לשמור כ-`logo.png` ולהחליף את ההערה בראש הדף ב-`<img src="logo.png" alt="השקעה לכתחילה">`.
-- **קריאת גדולי ההוראה:** לשמור כ-`kria.pdf` ולהסיר את `hidden` מהקישור `letter-link`.
+## מכתבי גדולי ההוראה
+`letters/kria-1.pdf`, `letters/kria-2.pdf` - המכתבים המקוריים, ו-`kria-1.webp`, `kria-2.webp` - התמונות שמוצגות באתר (בקטע "קריאת גדולי ההוראה").
+
+## חוברת המידע
+- `booklet/hoveret.pdf` - החוברת המוכנה (8 עמודי A4: שער, שני מכתבי גדולי ההוראה, הצורך והפיתרון, קריאת גדולי ההוראה ודרכי ההרשמה, שאלות ותשובות, כריכה אחורית).
+- **הורדה:** בדף הניהול, כפתור "הורדת החוברת" בראש הדף.
+- כל התיקייה `/booklet/` זמינה **רק** למי שמחובר לדף הניהול (`functions/booklet/_middleware.js`); מי שאינו מחובר מועבר ל-`/admin`.
+- **עריכה:** הטקסט והעיצוב ב-`booklet/src/index.html` (תמונות וגופנים ב-`booklet/src/`). אחרי שינוי בונים מחדש את ה-PDF:
+  `node booklet/build.js` (דורש Playwright עם Chromium; `--preview` שומר גם תמונה של כל עמוד ב-`booklet/preview/`). הסקריפט מזהיר אם טקסט גולש מעמוד.
 
 ## צפייה ברישומים
 ב-D1 ← Console: `SELECT * FROM registrations ORDER BY id DESC;`
