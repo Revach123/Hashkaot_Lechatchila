@@ -10,6 +10,7 @@
 - `functions/api/_mail.js` - תוכן המייל (טקסט / AMP / HTML) והשליחה; `_lib.js` - בדיקת שדות ושמירה
 - `email-worker/worker.js` - Worker שמקבל מיילים ל-info@lehathila.com: "הצטרפות" ← שליחת הטופס, כל השאר ← Gmail
 - `schema.sql` - טבלת `registrations`
+- `logo.svg` - הלוגו בווקטור (חד בכל גודל), בשימוש באתר, בדף הניהול ובחוברת; `logo.png` - אותו לוגו ברזולוציה גבוהה (1563x648), למיילים
 - `fonts/` - גופני Heebo ו-Frank Ruhl Libre
 - `letters/` - מכתבי גדולי ההוראה (PDF ותמונות לאתר)
 - `booklet/` - חוברת המידע: `hoveret.pdf`, המקור `src/index.html` וסקריפט הבנייה `build.js` (גישה רק מדף הניהול)
