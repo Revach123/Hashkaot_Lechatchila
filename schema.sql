@@ -28,3 +28,13 @@ CREATE TABLE IF NOT EXISTS join_requests (
   detail     TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_join_requests_email ON join_requests(email, created_at);
+
+-- חיבורים לדף הניהול (דפדפנים שאומתו עם Google). נוצרת גם אוטומטית בכניסה הראשונה.
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  token_hash TEXT PRIMARY KEY,   -- SHA-256 של ה-cookie (ה-cookie עצמו לא נשמר)
+  email      TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  last_seen  TEXT,
+  user_agent TEXT
+);

@@ -23,6 +23,8 @@ button,input,select{font:inherit}
 .login img{width:200px;height:auto;margin-bottom:10px}
 .login h1{font:700 22px "Frank Ruhl Libre",serif;color:var(--navy);margin:0 0 18px}
 .login input{width:100%;padding:12px 14px;border:1.5px solid #cdd4c6;border-radius:10px;font-size:16px;direction:ltr;text-align:center}
+.login .hint{color:var(--muted);font-size:14px;margin:0 0 16px}
+.login .gbtn{display:flex;justify-content:center;min-height:44px}
 .login .err{color:var(--err);font-size:14px;min-height:22px;margin:8px 0 0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;transition:background .2s}
 .btn-primary{background:var(--navy);color:#fff}.btn-primary:hover{background:var(--navy-2)}
@@ -99,12 +101,12 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
 <body>
 
 <div class="login" id="loginView">
-  <form id="loginForm">
+  <form id="loginForm" onsubmit="return false">
     <img src="logo.png" alt="השקעה לכתחילה">
     <h1>ניהול רישומים</h1>
-    <input type="password" id="pw" placeholder="סיסמה" autocomplete="current-password" required>
+    <p class="hint">כניסה עם חשבון Google מורשה. אחרי הכניסה הדפדפן הזה ייזכר.</p>
+    <div id="gBtn" class="gbtn"></div>
     <p class="err" id="loginErr"></p>
-    <button class="btn btn-primary" type="submit">כניסה</button>
   </form>
 </div>
 
@@ -187,10 +189,9 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
 
 <script>
 (function () {
-  var API = '/api/admin/data', KEY_STORE = 'lh_admin_key', PAGE = 200;
-  var key = '', rows = [], dupIds = {}, shown = PAGE, sort = { k: 'created_at', dir: -1 }, active = {};
+  var API = '/api/admin/data', LOGIN = '/api/admin/login', PAGE = 200;
+  var rows = [], dupIds = {}, shown = PAGE, sort = { k: 'created_at', dir: -1 }, active = {};
   var $ = function (id) { return document.getElementById(id); };
-  function store(get, v) { try { if (get) return sessionStorage.getItem(KEY_STORE) || ''; if (v) sessionStorage.setItem(KEY_STORE, v); else sessionStorage.removeItem(KEY_STORE); } catch (e) { return ''; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function fmtNum(n) { return Number(n || 0).toLocaleString('en-US'); }
   function fmtDate(iso) { var d = new Date(iso); if (isNaN(d)) return ''; return d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }); }
@@ -200,22 +201,57 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
 
   function api(path, opts) {
     opts = opts || {};
-    opts.headers = key ? { Authorization: 'Bearer ' + key } : {};
+    opts.credentials = 'same-origin';
     return fetch(path, opts).then(function (r) {
-      if (r.status === 401) { logout(key ? 'סיסמה שגויה' : ''); throw new Error('unauthorized'); }
+      if (r.status === 401) { showLogin(''); throw new Error('unauthorized'); }
       return r.json().then(function (j) { if (!j.ok) throw new Error(j.error || 'error'); return j; });
     });
   }
 
   // ---------- כניסה ----------
   function showApp(on) { $('loginView').hidden = on; $('appView').hidden = !on; }
-  function logout(msg) { key = ''; store(false, ''); showApp(false); $('loginErr').textContent = msg || ''; $('pw').value = ''; }
-  $('loginForm').addEventListener('submit', function (e) {
-    e.preventDefault(); key = $('pw').value.trim(); $('loginErr').textContent = '';
-    load().then(function () { store(false, key); showApp(true); }).catch(function (err) { if (err.message !== 'unauthorized') $('loginErr').textContent = 'שגיאה: ' + err.message; });
-  });
+  var LOGIN_ERR = { not_allowed: 'החשבון הזה אינו מורשה לדף הניהול', email_not_verified: 'כתובת המייל בחשבון לא מאומתת', bad_token: 'האימות מול Google נכשל, נסו שוב' };
+  var gReady = null;
+  function loadGoogle() {   // טעינת כפתור הכניסה של Google (פעם אחת)
+    if (gReady) return gReady;
+    gReady = fetch(LOGIN, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (cfg) {
+      if (!cfg.client_id) throw new Error('not_configured');
+      return new Promise(function (res, rej) {
+        var s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+        s.onload = function () { google.accounts.id.initialize({ client_id: cfg.client_id, callback: onGoogle, auto_select: true, cancel_on_tap_outside: false }); res(); };
+        s.onerror = function () { rej(new Error('google_script')); };
+        document.head.appendChild(s);
+      });
+    });
+    gReady.catch(function () { gReady = null; });
+    return gReady;
+  }
+  function showLogin(msg) {
+    showApp(false); $('loginErr').textContent = msg || '';
+    loadGoogle().then(function () {
+      $('gBtn').innerHTML = '';
+      google.accounts.id.renderButton($('gBtn'), { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', locale: 'he' });
+    }).catch(function (err) {
+      $('loginErr').textContent = err.message === 'not_configured'
+        ? 'הכניסה עם Google עוד לא הוגדרה ב-Cloudflare (GOOGLE_CLIENT_ID + ADMIN_EMAILS).'
+        : 'לא ניתן לטעון את הכניסה של Google. רעננו את הדף.';
+    });
+  }
+  function onGoogle(resp) {
+    $('loginErr').textContent = '';
+    fetch(LOGIN, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential: resp.credential }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) { $('loginErr').textContent = (LOGIN_ERR[j.error] || 'שגיאה: ' + j.error) + (j.email ? ' (' + j.email + ')' : ''); return; }
+        return load().then(function () { showApp(true); });
+      })
+      .catch(function (err) { $('loginErr').textContent = 'שגיאה: ' + err.message; });
+  }
   $('logout').addEventListener('click', function () {
-    if (key) logout(''); else location.href = '/cdn-cgi/access/logout';   // כניסה דרך Cloudflare Access
+    fetch(LOGIN + '?logout=1', { method: 'POST', credentials: 'same-origin' }).catch(function () {}).then(function () {
+      try { google.accounts.id.disableAutoSelect(); } catch (e) { /* */ }
+      rows = []; $('who').textContent = ''; showLogin('יצאת מהמערכת');
+    });
   });
   $('refresh').addEventListener('click', function () { load().then(function () { toast('הנתונים עודכנו'); }); if (!$('tabLog').hidden) loadLog(); });
 
@@ -223,7 +259,7 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
   function load() {
     return api(API).then(function (j) {
       rows = j.rows || [];
-      if (j.user && j.user !== 'password') $('who').textContent = j.user;
+      if (j.user) $('who').textContent = j.user;
       var c = {}; rows.forEach(function (r) { c[r.id_number] = (c[r.id_number] || 0) + 1; });
       dupIds = {}; Object.keys(c).forEach(function (k) { if (c[k] > 1) dupIds[k] = c[k]; });
       renderStats(); render();
@@ -383,7 +419,7 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
     var to = $('sendTo').value.trim();
     if (!to || !confirm('לשלוח את מייל ההצטרפות אל ' + to + '?')) return;
     $('sendBtn').disabled = true;
-    fetch('/api/admin/send-email', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, key ? { Authorization: 'Bearer ' + key } : {}), body: JSON.stringify({ to: to }) })
+    fetch('/api/admin/send-email', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: to }) })
       .then(function (r) { return r.json(); })
       .then(function (j) { toast(j.ok ? (j.test_mode ? 'נשלח במצב בדיקה (לא נמסר בפועל)' : 'המייל נשלח') : 'השליחה נכשלה: ' + (j.detail || j.error)); loadLog(); })
       .catch(function () { toast('השליחה נכשלה'); })
@@ -398,12 +434,11 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
     }).catch(function () {});
   }
 
-  // כניסה: קודם בלי סיסמה (Cloudflare Access מזהה את המשתמש). רק אם האתר מבקש - מסך סיסמה.
-  key = store(true);
+  // כניסה: דפדפן שכבר אומת נכנס ישר (cookie). אחרת - כפתור הכניסה של Google.
   $('loginView').hidden = true;
   load().then(function () { showApp(true); }).catch(function (err) {
-    showApp(false);
-    if (err.message === 'not_configured') $('loginErr').textContent = 'הגישה לדף הניהול עוד לא הוגדרה ב-Cloudflare (ACCESS_TEAM_DOMAIN + ACCESS_AUD, או ADMIN_KEY).';
+    if (err.message === 'not_configured') { showApp(false); $('loginErr').textContent = 'הכניסה לדף הניהול עוד לא הוגדרה ב-Cloudflare (GOOGLE_CLIENT_ID + ADMIN_EMAILS).'; }
+    else if (err.message !== 'unauthorized') showLogin('שגיאה: ' + err.message);
   });
 })();
 </script>
