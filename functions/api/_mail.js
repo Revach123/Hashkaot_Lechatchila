@@ -171,13 +171,37 @@ export function buildJoinMail(to) {
 }
 
 /** שליחה דרך ה-API של CloudMailin (הודעה גולמית) */
-export async function sendRaw(env, to, raw) {
+/** מייל פשוט (טקסט + HTML) - למיילים של דף הניהול: קוד כניסה, בקשת גישה, אישור.
+ *  נשלח מכתובת נפרדת: ADMIN_MAIL_FROM (ברירת מחדל admin@lehathila.com) */
+export const adminFrom = (env) => String(env.ADMIN_MAIL_FROM || "admin@lehathila.com").trim();
+export function buildSimpleMail(env, to, subject, text, html) {
+  const boundary = "lh_" + crypto.randomUUID().replace(/-/g, "");
+  const headers = [
+    `From: ${encWord(FROM_NAME + " - ניהול")} <${adminFrom(env)}>`,
+    `To: <${to}>`,
+    `Subject: ${encWord(subject)}`,
+    `Date: ${new Date().toUTCString().replace("GMT", "+0000")}`,
+    `Message-ID: <${crypto.randomUUID()}@lehathila.com>`,
+    "MIME-Version: 1.0",
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+  ].join("\r\n");
+  const page = `<!doctype html><html lang="he" dir="rtl"><body style="margin:0;background:#f4f6f2;font-family:Arial,sans-serif">
+<div style="max-width:520px;margin:0 auto;padding:24px 16px"><div style="background:#fff;border-radius:14px;padding:26px 22px;color:#18202e;font-size:16px;line-height:1.6;text-align:right">${html}</div>
+<p style="color:#5a6476;font-size:12px;text-align:center">השקעה לכתחילה - lehathila.com</p></div></body></html>`;
+  return headers + "\r\n\r\n" +
+    `--${boundary}\r\n` + part("text/plain", text) +
+    `--${boundary}\r\n` + part("text/html", page) +
+    `--${boundary}--\r\n`;
+}
+
+/** opts: { from, tag } - ברירת המחדל: info@ ותגית join */
+export async function sendRaw(env, to, raw, opts = {}) {
   const user = env.CLOUDMAILIN_USERNAME, key = env.CLOUDMAILIN_API_KEY;
   if (!user || !key) throw new Error("missing CLOUDMAILIN_USERNAME / CLOUDMAILIN_API_KEY");
   const res = await fetch(`https://api.cloudmailin.com/api/v0.1/${encodeURIComponent(user)}/messages`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json", Authorization: `Bearer ${key}` },
-    body: JSON.stringify({ from: FROM_ADDRESS, to, raw, tags: ["join"], test_mode: env.CLOUDMAILIN_TEST_MODE === "1" }),
+    body: JSON.stringify({ from: opts.from || FROM_ADDRESS, to, raw, tags: [opts.tag || "join"], test_mode: env.CLOUDMAILIN_TEST_MODE === "1" }),
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`cloudmailin ${res.status}: ${text.slice(0, 300)}`);

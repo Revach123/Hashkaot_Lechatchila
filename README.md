@@ -35,16 +35,21 @@
 יומן השליחות: `SELECT * FROM join_requests ORDER BY id DESC;`
 
 ## דף ניהול
-`https://lehathila.com/admin` - רשימת הנרשמים, סטטיסטיקה, סינון, ייצוא CSV, מחיקה, ויומן מיילי ההצטרפות.
+`https://lehathila.com/admin` - רשימת הנרשמים, סטטיסטיקה, סינון, ייצוא CSV, מחיקה, יומן מיילי ההצטרפות, וניהול משתמשים.
 
-**כניסה:** עם חשבון Google, לפי רשימת מיילים מורשים. אימות חד-פעמי, ואחר כך הדפדפן נזכר (cookie מאובטח; החיבורים בטבלה `admin_sessions`, שנוצרת לבד). כל כניסה מאריכה את התוקף בשנה, כך שדפדפן שבשימוש לא יתבקש לאמת שוב.
-"יציאה" מנתקת את הדפדפן; הסרת מייל מ-`ADMIN_EMAILS` מנתקת מיד את כל הדפדפנים שלו.
+**כניסה:** מקלידים כתובת מייל, מקבלים קוד חד-פעמי (6 ספרות, 10 דקות) ומקלידים אותו. מאותו רגע הדפדפן נזכר, וכל כניסה מאריכה את התוקף בשנה.
+המיילים של דף הניהול נשלחים דרך CloudMailin מכתובת נפרדת: `admin@lehathila.com` (אפשר לשנות במשתנה `ADMIN_MAIL_FROM`).
 
-הגדרה (פעם אחת):
-1. ב-[Google Cloud Console](https://console.cloud.google.com/apis/credentials): Create credentials ← OAuth client ID ← Web application.
-   ב-Authorized JavaScript origins: `https://lehathila.com` (ואם צריך גם `https://www.lehathila.com`). אין צורך ב-Redirect URI ולא ב-Client secret.
-   (אם מתבקשים קודם להגדיר OAuth consent screen - External, שם האפליקציה ומייל, בלי scopes נוספים.)
-2. ב-Pages ← Settings ← Variables (Text): `GOOGLE_CLIENT_ID` = ה-Client ID, `ADMIN_EMAILS` = המיילים המורשים, מופרדים בפסיק. אחר כך Deployments ← Retry deployment.
+**מי מורשה:**
+- **מנהלים** - הכתובות במשתנה `ADMIN_EMAILS`. תמיד מורשים, מקבלים את בקשות הגישה, ורואים את לשונית "משתמשים".
+- **משתמש חדש** שמנסה להיכנס: מאמת את המייל בקוד, ונשלחת למנהלים בקשה עם קישור "לאישור או דחייה". אחרי האישור הוא מקבל מייל, ונכנס ברענון הדף בלי קוד נוסף.
+- בלשונית **"משתמשים"** המנהל רואה את כולם, מאשר / דוחה בקשות, מוסיף משתמש מראש (ייכנס בלי אישור), ומסיר גישה (מנתק מיד).
 
-אופציונלי: Cloudflare Access (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`) עדיין נתמך.
-ה-API: `functions/api/admin/data.js`, הכניסה: `functions/api/admin/login.js`, האימות: `functions/api/admin/_auth.js`.
+**הגדרה ב-Pages ← Settings ← Variables:**
+- `ADMIN_EMAILS` (Text) - כתובת המנהל, או כמה מופרדות בפסיק.
+- `CLOUDMAILIN_USERNAME`, `CLOUDMAILIN_API_KEY` - כבר קיימים (משמשים גם למייל ההצטרפות).
+- אופציונלי: `ADMIN_MAIL_FROM` - כתובת השולח (ברירת מחדל `admin@lehathila.com`).
+
+הטבלאות `admin_users`, `admin_codes`, `admin_sessions` נוצרות אוטומטית (וגם ב-`schema.sql`).
+אופציונלי: Cloudflare Access (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`) עדיין נתמך, למשתמשים מורשים בלבד.
+הקוד: `functions/api/admin/` - `_auth.js` (אימות וזכירת הדפדפן), `_access.js` (קודים ובקשות גישה), `login.js`, `users.js`, `approve.js`, `data.js`.
