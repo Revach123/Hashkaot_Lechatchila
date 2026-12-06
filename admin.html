@@ -24,7 +24,14 @@ button,input,select{font:inherit}
 .login h1{font:700 22px "Frank Ruhl Libre",serif;color:var(--navy);margin:0 0 18px}
 .login input{width:100%;padding:12px 14px;border:1.5px solid #cdd4c6;border-radius:10px;font-size:16px;direction:ltr;text-align:center}
 .login .hint{color:var(--muted);font-size:14px;margin:0 0 16px}
-.login .gbtn{display:flex;justify-content:center;min-height:44px}
+.login .lnk{background:none;border:0;color:var(--navy);text-decoration:underline;cursor:pointer;margin-top:12px;font-size:14px}
+.login .who{direction:ltr;font-weight:700;margin:4px 0 6px;word-break:break-all}
+#code{letter-spacing:8px;font-size:22px;font-weight:700}
+.users-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:18px 0 6px}
+.users-add input{flex:1;min-width:220px;max-width:340px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;direction:ltr;text-align:right}
+td .btn{padding:5px 12px;font-size:13px;margin-inline-end:4px}
+.btn-red{background:#fff;color:var(--err);border:1.5px solid #f0c9c6}.btn-red:hover{border-color:var(--err)}
+.st-approved,.st-owner{color:var(--green);font-weight:700}.st-pending{color:var(--warn);font-weight:700}.st-denied{color:var(--err);font-weight:700}
 .login .err{color:var(--err);font-size:14px;min-height:22px;margin:8px 0 0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;transition:background .2s}
 .btn-primary{background:var(--navy);color:#fff}.btn-primary:hover{background:var(--navy-2)}
@@ -101,12 +108,32 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
 <body>
 
 <div class="login" id="loginView">
-  <form id="loginForm" onsubmit="return false">
+  <form id="loginForm" novalidate>
     <img src="logo.png" alt="השקעה לכתחילה">
     <h1>ניהול רישומים</h1>
-    <p class="hint">כניסה עם חשבון Google מורשה. אחרי הכניסה הדפדפן הזה ייזכר.</p>
-    <div id="gBtn" class="gbtn"></div>
+    <div id="stepEmail">
+      <p class="hint">הזינו כתובת מייל, ויישלח אליה קוד כניסה חד-פעמי. אחרי הכניסה הדפדפן הזה ייזכר.</p>
+      <input type="email" id="email" placeholder="כתובת מייל" autocomplete="email">
+    </div>
+    <div id="stepCode" hidden>
+      <p class="hint">שלחנו קוד בן 6 ספרות אל</p>
+      <div class="who" id="sentTo"></div>
+      <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------">
+    </div>
     <p class="err" id="loginErr"></p>
+    <button class="btn btn-primary" id="loginBtn" type="submit">שליחת קוד</button>
+    <button class="lnk" id="backBtn" type="button" hidden>שינוי כתובת / שליחת קוד חדש</button>
+  </form>
+</div>
+
+<div class="login" id="pendingView" hidden>
+  <form onsubmit="return false">
+    <img src="logo.png" alt="השקעה לכתחילה">
+    <h1 id="pendingTitle">הבקשה נשלחה למנהל</h1>
+    <div class="who" id="pendingWho"></div>
+    <p class="hint" id="pendingText">כתובת המייל אומתה, ונשלחה בקשת גישה למנהל. אחרי האישור יישלח אליך מייל - ואז רק לרענן את הדף, בלי קוד נוסף.</p>
+    <button class="btn btn-primary" id="pendingRefresh" type="button">בדיקה אם אושר</button>
+    <button class="lnk" id="pendingLogout" type="button">יציאה / כתובת אחרת</button>
   </form>
 </div>
 
@@ -114,7 +141,7 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
   <header class="top"><div class="wrap">
     <img src="logo.png" alt="">
     <h1>ניהול רישומים</h1>
-    <div class="tabs"><button class="on" data-tab="reg">נרשמים</button><button data-tab="log">יומן מיילים</button></div>
+    <div class="tabs"><button class="on" data-tab="reg">נרשמים</button><button data-tab="log">יומן מיילים</button><button data-tab="users" id="usersTab" hidden>משתמשים</button></div>
     <span class="sp"></span>
     <span id="who" style="color:var(--muted);font-size:13px;direction:ltr"></span>
     <button class="btn btn-light" id="refresh" type="button">רענון</button>
@@ -184,6 +211,17 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
       <p style="color:var(--muted);margin:18px 0 10px">בקשות "הצטרפות" שהגיעו במייל, והאם טופס ההצטרפות נשלח (500 האחרונות).</p>
       <table class="log"><thead><tr><th>זמן</th><th>אימייל</th><th>סטטוס</th><th>פרטים</th></tr></thead><tbody id="logBody"></tbody></table>
     </section>
+
+    <section id="tabUsers" hidden>
+      <form class="users-add" id="addUserForm">
+        <b style="color:var(--navy)">הוספת משתמש</b>
+        <input type="email" id="addUserEmail" placeholder="כתובת מייל" required>
+        <button class="btn btn-green" type="submit">הוספה</button>
+      </form>
+      <p style="color:var(--muted);margin:0 0 14px;font-size:14px">משתמש שנוסף כאן נכנס עם קוד למייל שלו, בלי צורך באישור. מי שאינו ברשימה ומנסה להיכנס - מגיעה אליך בקשה במייל, ואפשר לאשר שם או כאן.
+        מנהלים (מקבלי הבקשות) מוגדרים ב-Cloudflare במשתנה ADMIN_EMAILS.</p>
+      <table class="log"><thead><tr><th>אימייל</th><th>סטטוס</th><th>בקשה / הוספה</th><th>החלטה</th><th>כניסה אחרונה</th><th></th></tr></thead><tbody id="usersBody"></tbody></table>
+    </section>
   </main>
 </div>
 
@@ -204,62 +242,82 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
     opts.credentials = 'same-origin';
     return fetch(path, opts).then(function (r) {
       if (r.status === 401) { showLogin(''); throw new Error('unauthorized'); }
-      return r.json().then(function (j) { if (!j.ok) throw new Error(j.error || 'error'); return j; });
+      return r.json().then(function (j) {
+        if (!j.ok && (j.error === 'pending' || j.error === 'denied')) showPending(j.error, j.user);
+        if (!j.ok) throw new Error(j.error || 'error');
+        return j;
+      });
     });
   }
 
   // ---------- כניסה ----------
   function showApp(on) { $('loginView').hidden = on; $('appView').hidden = !on; }
-  var LOGIN_ERR = { not_allowed: 'החשבון הזה אינו מורשה לדף הניהול', email_not_verified: 'כתובת המייל בחשבון לא מאומתת', bad_token: 'האימות מול Google נכשל, נסו שוב' };
-  var gReady = null;
-  function loadGoogle() {   // טעינת כפתור הכניסה של Google (פעם אחת)
-    if (gReady) return gReady;
-    gReady = fetch(LOGIN, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (cfg) {
-      if (!cfg.client_id) throw new Error('not_configured');
-      return new Promise(function (res, rej) {
-        var s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
-        s.onload = function () { google.accounts.id.initialize({ client_id: cfg.client_id, callback: onGoogle, auto_select: true, cancel_on_tap_outside: false }); res(); };
-        s.onerror = function () { rej(new Error('google_script')); };
-        document.head.appendChild(s);
-      });
-    });
-    gReady.catch(function () { gReady = null; });
-    return gReady;
+  var LOGIN_ERR = { invalid_email: 'כתובת המייל אינה תקינה', bad_code: 'הקוד שגוי או שפג תוקפו', rate_limited: 'נשלחו יותר מדי קודים. נסו שוב בעוד שעה.',
+    not_configured: 'הכניסה לדף הניהול עוד לא הוגדרה ב-Cloudflare (ADMIN_EMAILS ופרטי CloudMailin).' };
+  var loginStep = 'email', loginEmail = '';
+  function views(v) { $('loginView').hidden = v !== 'login'; $('pendingView').hidden = v !== 'pending'; $('appView').hidden = v !== 'app'; }
+  function showApp(on) { views(on ? 'app' : 'login'); }
+  function setStep(step) {
+    loginStep = step;
+    $('stepEmail').hidden = step !== 'email'; $('stepCode').hidden = step !== 'code'; $('backBtn').hidden = step !== 'code';
+    $('loginBtn').textContent = step === 'email' ? 'שליחת קוד' : 'כניסה';
+    $(step === 'email' ? 'email' : 'code').focus();
   }
-  function showLogin(msg) {
-    showApp(false); $('loginErr').textContent = msg || '';
-    loadGoogle().then(function () {
-      $('gBtn').innerHTML = '';
-      google.accounts.id.renderButton($('gBtn'), { theme: 'filled_blue', size: 'large', shape: 'pill', text: 'signin_with', locale: 'he' });
-    }).catch(function (err) {
-      $('loginErr').textContent = err.message === 'not_configured'
-        ? 'הכניסה עם Google עוד לא הוגדרה ב-Cloudflare (GOOGLE_CLIENT_ID + ADMIN_EMAILS).'
-        : 'לא ניתן לטעון את הכניסה של Google. רעננו את הדף.';
-    });
+  function showLogin(msg) { views('login'); setStep('email'); $('loginErr').textContent = msg || ''; }
+  function showPending(status, who) {
+    views('pending'); $('pendingWho').textContent = who || '';
+    var denied = status === 'denied';
+    $('pendingTitle').textContent = denied ? 'הבקשה לא אושרה' : 'הבקשה נשלחה למנהל';
+    $('pendingText').textContent = denied ? 'אין לכתובת זו גישה לדף הניהול. אפשר לפנות למנהל האתר.'
+      : 'כתובת המייל אומתה, ונשלחה בקשת גישה למנהל. אחרי האישור יישלח אליך מייל - ואז רק לרענן את הדף, בלי קוד נוסף.';
+    $('pendingRefresh').hidden = denied;
   }
-  function onGoogle(resp) {
-    $('loginErr').textContent = '';
-    fetch(LOGIN, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ credential: resp.credential }) })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (!j.ok) { $('loginErr').textContent = (LOGIN_ERR[j.error] || 'שגיאה: ' + j.error) + (j.email ? ' (' + j.email + ')' : ''); return; }
+  function postLogin(body) {
+    return fetch(LOGIN, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); });
+  }
+  $('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault(); $('loginErr').textContent = '';
+    var btn = $('loginBtn'); if (btn.disabled) return;
+    if (loginStep === 'email') {
+      var em = $('email').value.trim().toLowerCase();
+      if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(em)) { $('loginErr').textContent = LOGIN_ERR.invalid_email; return; }
+      btn.disabled = true;
+      postLogin({ email: em }).then(function (j) {
+        if (!j.ok) { $('loginErr').textContent = LOGIN_ERR[j.error] || 'שגיאה: ' + (j.detail || j.error); return; }
+        loginEmail = em; $('sentTo').textContent = em; $('code').value = ''; setStep('code');
+      }).catch(function (err) { $('loginErr').textContent = 'שגיאה: ' + err.message; }).then(function () { btn.disabled = false; });
+    } else {
+      var code = $('code').value.replace(/\D/g, '');
+      if (code.length !== 6) { $('loginErr').textContent = 'יש להזין את 6 הספרות שבמייל'; return; }
+      btn.disabled = true;
+      postLogin({ email: loginEmail, code: code }).then(function (j) {
+        if (!j.ok) { $('loginErr').textContent = LOGIN_ERR[j.error] || 'שגיאה: ' + (j.detail || j.error); return; }
+        if (j.status !== 'approved') { showPending(j.status, loginEmail); return; }
         return load().then(function () { showApp(true); });
-      })
-      .catch(function (err) { $('loginErr').textContent = 'שגיאה: ' + err.message; });
-  }
-  $('logout').addEventListener('click', function () {
-    fetch(LOGIN + '?logout=1', { method: 'POST', credentials: 'same-origin' }).catch(function () {}).then(function () {
-      try { google.accounts.id.disableAutoSelect(); } catch (e) { /* */ }
-      rows = []; $('who').textContent = ''; showLogin('יצאת מהמערכת');
-    });
+      }).catch(function (err) { $('loginErr').textContent = 'שגיאה: ' + err.message; }).then(function () { btn.disabled = false; });
+    }
   });
-  $('refresh').addEventListener('click', function () { load().then(function () { toast('הנתונים עודכנו'); }); if (!$('tabLog').hidden) loadLog(); });
+  $('code').addEventListener('input', function () { if (this.value.replace(/\D/g, '').length === 6) $('loginBtn').click(); });
+  $('backBtn').addEventListener('click', function () { $('loginErr').textContent = ''; setStep('email'); });
+  function logout(msg) {
+    fetch(LOGIN + '?logout=1', { method: 'POST', credentials: 'same-origin' }).catch(function () {}).then(function () {
+      rows = []; $('who').textContent = ''; showLogin(msg);
+    });
+  }
+  $('logout').addEventListener('click', function () { logout('יצאת מהמערכת'); });
+  $('pendingLogout').addEventListener('click', function () { logout(''); });
+  $('pendingRefresh').addEventListener('click', function () {
+    load().then(function () { showApp(true); toast('הגישה אושרה'); }).catch(function (err) { if (err.message === 'pending') toast('עדיין ממתין לאישור'); });
+  });
+  $('refresh').addEventListener('click', function () { load().then(function () { toast('הנתונים עודכנו'); }); if (!$('tabLog').hidden) loadLog(); if (!$('tabUsers').hidden) loadUsers(); });
 
   // ---------- נתונים ----------
   function load() {
     return api(API).then(function (j) {
       rows = j.rows || [];
       if (j.user) $('who').textContent = j.user;
+      $('usersTab').hidden = !j.owner;
       var c = {}; rows.forEach(function (r) { c[r.id_number] = (c[r.id_number] || 0) + 1; });
       dupIds = {}; Object.keys(c).forEach(function (k) { if (c[k] > 1) dupIds[k] = c[k]; });
       renderStats(); render();
@@ -411,8 +469,9 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
   document.querySelectorAll('.tabs button').forEach(function (b) {
     b.addEventListener('click', function () {
       document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      $('tabReg').hidden = b.dataset.tab !== 'reg'; $('tabLog').hidden = b.dataset.tab !== 'log';
+      $('tabReg').hidden = b.dataset.tab !== 'reg'; $('tabLog').hidden = b.dataset.tab !== 'log'; $('tabUsers').hidden = b.dataset.tab !== 'users';
       if (b.dataset.tab === 'log') loadLog();
+      if (b.dataset.tab === 'users') loadUsers();
     });
   });
   $('sendBtn').addEventListener('click', function () {
@@ -434,11 +493,44 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
     }).catch(function () {});
   }
 
-  // כניסה: דפדפן שכבר אומת נכנס ישר (cookie). אחרת - כפתור הכניסה של Google.
-  $('loginView').hidden = true;
+  // ---------- משתמשים (למנהלים) ----------
+  var UST = { owner: 'מנהל', approved: 'מורשה', pending: 'ממתין לאישור', denied: 'נדחה' };
+  var UERR = { is_owner: 'זו כתובת של מנהל (מוגדר ב-ADMIN_EMAILS)', invalid_email: 'כתובת לא תקינה' };
+  function loadUsers() {
+    api('/api/admin/users').then(function (j) {
+      var list = (j.owners || []).map(function (o) { return { email: o, status: 'owner' }; }).concat(j.users || []);
+      $('usersBody').innerHTML = list.map(function (u) {
+        var e = esc(u.email), acts = '';
+        if (u.status === 'pending') acts = '<button class="btn btn-green" data-a="approve" data-e="' + e + '">אישור</button><button class="btn btn-red" data-a="deny" data-e="' + e + '">דחייה</button>';
+        else if (u.status === 'approved') acts = '<button class="btn btn-red" data-a="remove" data-e="' + e + '">הסרת גישה</button>';
+        else if (u.status === 'denied') acts = '<button class="btn btn-light" data-a="approve" data-e="' + e + '">אישור</button><button class="btn btn-red" data-a="remove" data-e="' + e + '">מחיקה</button>';
+        return '<tr><td class="ltr">' + e + '</td><td class="st-' + esc(u.status) + '">' + esc(UST[u.status] || u.status) + '</td><td style="white-space:nowrap">' + (u.created_at ? fmtDate(u.created_at) : '') +
+          '</td><td class="d">' + (u.decided_at ? fmtDate(u.decided_at) + ' · ' + esc(u.decided_by || '') : '') + '</td><td style="white-space:nowrap">' + (u.last_seen ? fmtDate(u.last_seen) : '') + '</td><td style="white-space:nowrap">' + acts + '</td></tr>';
+      }).join('');
+    }).catch(function () {});
+  }
+  function userAction(email, action) {
+    return api('/api/admin/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, action: action }) });
+  }
+  $('usersBody').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-a]'); if (!b) return;
+    var a = b.dataset.a, em = b.dataset.e;
+    if ((a === 'remove' || a === 'deny') && !confirm((a === 'remove' ? 'להסיר את הגישה של ' : 'לדחות את הבקשה של ') + em + '?')) return;
+    userAction(em, a).then(function () { toast(a === 'approve' ? 'אושר - נשלח מייל למשתמש' : 'עודכן'); loadUsers(); })
+      .catch(function (err) { toast(UERR[err.message] || 'שגיאה: ' + err.message); });
+  });
+  $('addUserForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var em = $('addUserEmail').value.trim().toLowerCase(); if (!em) return;
+    userAction(em, 'add').then(function () { $('addUserEmail').value = ''; toast('נוסף - נשלח מייל למשתמש'); loadUsers(); })
+      .catch(function (err) { toast(UERR[err.message] || 'שגיאה: ' + err.message); });
+  });
+
+  // כניסה: דפדפן שכבר אומת נכנס ישר (cookie). אחרת - כניסה עם קוד במייל.
+  views('');
   load().then(function () { showApp(true); }).catch(function (err) {
-    if (err.message === 'not_configured') { showApp(false); $('loginErr').textContent = 'הכניסה לדף הניהול עוד לא הוגדרה ב-Cloudflare (GOOGLE_CLIENT_ID + ADMIN_EMAILS).'; }
-    else if (err.message !== 'unauthorized') showLogin('שגיאה: ' + err.message);
+    if (err.message === 'pending' || err.message === 'denied' || err.message === 'unauthorized') return;
+    showLogin(LOGIN_ERR[err.message] || 'שגיאה: ' + err.message);
   });
 })();
 </script>

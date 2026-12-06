@@ -29,12 +29,34 @@ CREATE TABLE IF NOT EXISTS join_requests (
 );
 CREATE INDEX IF NOT EXISTS idx_join_requests_email ON join_requests(email, created_at);
 
--- חיבורים לדף הניהול (דפדפנים שאומתו עם Google). נוצרת גם אוטומטית בכניסה הראשונה.
+-- דף הניהול (נוצרות גם אוטומטית בכניסה הראשונה).
+-- חיבורים: דפדפנים שאומתו בקוד במייל.
 CREATE TABLE IF NOT EXISTS admin_sessions (
   token_hash TEXT PRIMARY KEY,   -- SHA-256 של ה-cookie (ה-cookie עצמו לא נשמר)
   email      TEXT NOT NULL,
   created_at TEXT NOT NULL,
-  expires_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,      -- מתארך בשנה בכל כניסה
   last_seen  TEXT,
   user_agent TEXT
+);
+-- משתמשים (מלבד המנהלים שב-ADMIN_EMAILS).
+CREATE TABLE IF NOT EXISTS admin_users (
+  email        TEXT PRIMARY KEY,
+  status       TEXT NOT NULL,    -- pending / approved / denied
+  created_at   TEXT NOT NULL,
+  decided_at   TEXT,
+  decided_by   TEXT,
+  approve_hash TEXT,             -- SHA-256 של האסימון בקישור האישור שנשלח למנהלים
+  notified_at  TEXT
+);
+-- קודי כניסה חד-פעמיים.
+CREATE TABLE IF NOT EXISTS admin_codes (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  email      TEXT NOT NULL,
+  code_hash  TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  attempts   INTEGER DEFAULT 0,
+  used       INTEGER DEFAULT 0,
+  ip         TEXT
 );
