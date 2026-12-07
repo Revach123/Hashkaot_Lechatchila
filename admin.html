@@ -58,6 +58,20 @@ a.btn{text-decoration:none}
 .stat .s{font-size:12.5px;color:var(--muted)}
 .stat.main{background:linear-gradient(135deg,var(--navy),#0b3482);border:0;color:#fff}
 .stat.main .k,.stat.main .s{color:#cfe6bd}.stat.main .v{color:#fff}
+.stats{grid-template-columns:240px 1fr;align-items:stretch}
+.stats .side{display:grid;gap:12px;align-content:start}
+@media (max-width:760px){.stats{grid-template-columns:1fr}}
+.chart{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px 12px}
+.chart h3{margin:0 0 10px;font-size:13px;font-weight:500;color:var(--muted)}
+.bars{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;align-items:end;min-height:190px;border-bottom:1px solid var(--line);padding:0 4px}
+.pbar{display:flex;flex-direction:column;align-items:center;min-width:0}
+.pbar .val{font:700 16px Heebo,Arial,sans-serif;color:var(--navy);margin-bottom:4px}
+.pbar .col{width:100%;max-width:64px;background:var(--navy);border-radius:4px 4px 0 0;min-height:2px;transition:height .5s}
+.pbar:hover .col{background:var(--navy-2)}
+.labels{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;padding:8px 4px 0;text-align:center}
+.labels b{display:block;font-size:13.5px;color:var(--ink);font-weight:500;line-height:1.3}
+.labels span{display:block;font-size:12px;color:var(--muted);line-height:1.35;margin-top:2px}
+@media (max-width:560px){.bars,.labels{gap:6px}.pbar .val{font-size:13px}.labels b{font-size:12px}.labels span{font-size:11px}}
 
 /* מסננים */
 .filters{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:12px}
@@ -338,17 +352,24 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
       if (r.invest) { s.inv++; s.invSum += r.invest_amount || 0; }
       if (r.mortgage) s.mort++; if (r.source === 'email') s.email++;
     });
-    var cards = [
-      ['main', 'סך הכול נרשמים', fmtNum(s.t), 'היום ' + s.today + ' · בשבוע האחרון ' + s.week],
-      ['', 'קרן פנסיה', fmtNum(s.one + s.both), 'לאחד ' + s.one + ' · לשניים ' + s.both + ' · סה"כ ' + fmtNum(s.one + s.both * 2) + ' קרנות'],
-      ['', 'חיסכון לכל ילד', fmtNum(s.child), fmtNum(s.kids) + ' ילדים'],
-      ['', 'קרן השתלמות', fmtNum(s.hish), fmtNum(s.hishN) + ' קרנות'],
-      ['', 'גמל להשקעה', fmtNum(s.gemel), fmtNum(s.gemelN) + ' קופות'],
-      ['', 'השקעה עצמאית', fmtNum(s.inv), 'סכום משוער ₪' + fmtNum(s.invSum)],
-      ['', 'משכנתא', fmtNum(s.mort), ''],
-      ['', 'נרשמו דרך המייל', fmtNum(s.email), 'באתר ' + fmtNum(s.t - s.email)],
+    var card = function (cls, k, v, sub) { return '<div class="stat ' + cls + '"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="s">' + sub + '</div></div>'; };
+    // לפי מוצר: גרף עמודות (מספר הנרשמים לכל מוצר)
+    var prod = [
+      ['קרן פנסיה', s.one + s.both, 'לאחד ' + s.one + ' · לשניים ' + s.both + '<br>' + fmtNum(s.one + s.both * 2) + ' קרנות'],
+      ['חיסכון לכל ילד', s.child, fmtNum(s.kids) + ' ילדים'],
+      ['קרן השתלמות', s.hish, fmtNum(s.hishN) + ' קרנות'],
+      ['גמל להשקעה', s.gemel, fmtNum(s.gemelN) + ' קופות'],
+      ['השקעה עצמאית', s.inv, '₪' + fmtNum(s.invSum)],
+      ['משכנתא', s.mort, ''],
     ];
-    $('stats').innerHTML = cards.map(function (c) { return '<div class="stat ' + c[0] + '"><div class="k">' + c[1] + '</div><div class="v">' + c[2] + '</div><div class="s">' + c[3] + '</div></div>'; }).join('');
+    var max = Math.max.apply(null, prod.map(function (p) { return p[1]; }).concat(1));
+    var chart = '<div class="chart"><h3>נרשמים לפי מוצר</h3><div class="bars">' +
+      prod.map(function (p) { return '<div class="pbar" title="' + p[0] + ': ' + fmtNum(p[1]) + '"><div class="val">' + fmtNum(p[1]) + '</div><div class="col" style="height:' + Math.max(2, Math.round(p[1] / max * 150)) + 'px"></div></div>'; }).join('') +
+      '</div><div class="labels">' + prod.map(function (p) { return '<div><b>' + p[0] + '</b><span>' + p[2] + '</span></div>'; }).join('') + '</div></div>';
+    $('stats').innerHTML = '<div class="side">' +
+      card('main', 'סך הכול נרשמים', fmtNum(s.t), 'היום ' + s.today + ' · בשבוע האחרון ' + s.week) +
+      card('', 'נרשמו דרך המייל', fmtNum(s.email), 'באתר ' + fmtNum(s.t - s.email)) +
+      '</div>' + chart;
   }
 
   function filtered() {
