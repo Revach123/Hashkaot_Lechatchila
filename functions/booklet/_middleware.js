@@ -1,9 +1,13 @@
 // /booklet/* - החוברת (hoveret.pdf) והמקור שלה. זמינים רק למשתמשים מחוברים לדף הניהול (ראה api/admin/_auth.js).
 //   /booklet/hoveret.pdf             - צפייה
 //   /booklet/hoveret.pdf?download=1  - הורדה (כפתור "הורדת החוברת" בדף הניהול)
+//   /booklet/hoveret-yokra.pdf       - הגרסה המהודרת (אותו דבר)
 import { adminAuth } from "../api/admin/_auth.js";
 
-const FILE_NAME = "השקעה לכתחילה - חוברת מידע.pdf";
+const FILE_NAMES = {
+  "hoveret.pdf": ["hoveret-lehathila.pdf", "השקעה לכתחילה - חוברת מידע.pdf"],
+  "hoveret-yokra.pdf": ["hoveret-lehathila-yokra.pdf", "השקעה לכתחילה - חוברת מידע (מהדורה מהודרת).pdf"],
+};
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -21,7 +25,8 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   if (res.ok && url.pathname.endsWith(".pdf")) {
     const mode = url.searchParams.get("download") === "1" ? "attachment" : "inline";
-    headers.set("Content-Disposition", `${mode}; filename="hoveret-lehathila.pdf"; filename*=UTF-8''${encodeURIComponent(FILE_NAME)}`);
+    const [ascii, heb] = FILE_NAMES[url.pathname.split("/").pop()] || FILE_NAMES["hoveret.pdf"];
+    headers.set("Content-Disposition", `${mode}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(heb)}`);
   }
   if (auth.cookie) headers.append("Set-Cookie", auth.cookie);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
