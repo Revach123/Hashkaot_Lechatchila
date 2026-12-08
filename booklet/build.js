@@ -1,6 +1,7 @@
 // בניית החוברות:
 //   booklet/src/index.html -> booklet/hoveret.pdf        (הגרסה הרגילה)
-//   booklet/src/yokra.html -> booklet/hoveret-yokra.pdf  (הגרסה המהודרת)
+//   booklet/src/yokra.html -> booklet/hoveret-yokra.pdf  (הגרסה המהודרת - לבית דפוס)
+//   booklet/src/yokra.html -> booklet/hoveret-yokra-bayit.pdf (המהודרת ברקע בהיר - להדפסה ביתית; body.home)
 //   node booklet/build.js            - בונה את קובצי ה-PDF
 //   node booklet/build.js --preview  - גם תמונות PNG של כל עמוד (לתיקייה שניתנת כפרמטר נוסף, ברירת מחדל booklet/preview)
 // דורש Playwright עם Chromium.
@@ -11,6 +12,7 @@ const { chromium } = require("playwright");
 const BOOKLETS = [
   ["index.html", "hoveret.pdf", "regular"],
   ["yokra.html", "hoveret-yokra.pdf", "yokra"],
+  ["yokra.html", "hoveret-yokra-bayit.pdf", "yokra-bayit", "home"],
 ];
 
 (async () => {
@@ -18,12 +20,14 @@ const BOOKLETS = [
   const previewDir = process.argv.find((a, i) => i > 1 && !a.startsWith("--")) || path.join(__dirname, "preview");
   const browser = await chromium.launch();
 
-  for (const [srcName, outName, key] of BOOKLETS) {
+  for (const [srcName, outName, key, bodyClass] of BOOKLETS) {
     const src = path.join(__dirname, "src", srcName);
     const out = path.join(__dirname, outName);
     const page = await browser.newPage({ viewport: { width: 1000, height: 1400 } });
     await page.goto("file://" + src, { waitUntil: "networkidle" });
+    if (bodyClass) await page.evaluate((c) => document.body.classList.add(c), bodyClass);
     await page.evaluate(() => document.fonts.ready);
+    await page.waitForLoadState("networkidle");
 
     // בדיקה שאין טקסט שגולש מהעמוד.
     // רצועות ‎.bleed‎ יוצאות בכוונה עד קצה הדף - מנטרלים אותן זמנית בבדיקת הרוחב
