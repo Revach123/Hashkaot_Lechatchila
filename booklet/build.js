@@ -18,12 +18,17 @@ const { chromium } = require("playwright");
   await page.evaluate(() => document.fonts.ready);
 
   // בדיקה שאין טקסט שגולש מהעמוד
-  const overflow = await page.evaluate(() =>
-    [...document.querySelectorAll(".page")].map((p, i) => {
+  // רצועות ‎.bleed‎ יוצאות בכוונה עד קצה הדף - מנטרלים אותן זמנית בבדיקת הרוחב
+  const overflow = await page.evaluate(() => {
+    const bleeds = [...document.querySelectorAll(".bleed")];
+    bleeds.forEach((el) => (el.style.marginLeft = el.style.marginRight = "0"));
+    const res = [...document.querySelectorAll(".page")].map((p, i) => {
       const bad = [...p.querySelectorAll(".body, .qa")].filter((el) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
       return bad.length ? i + 1 : 0;
-    }).filter(Boolean)
-  );
+    }).filter(Boolean);
+    bleeds.forEach((el) => (el.style.marginLeft = el.style.marginRight = ""));
+    return res;
+  });
   if (overflow.length) console.warn("אזהרה: גלישת תוכן בעמודים", overflow.join(", "));
 
   await page.pdf({ path: out, width: "210mm", height: "297mm", printBackground: true, preferCSSPageSize: true });
