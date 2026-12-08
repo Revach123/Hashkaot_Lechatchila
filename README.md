@@ -13,7 +13,7 @@
 - `logo.svg` - הלוגו בווקטור (חד בכל גודל), בשימוש באתר, בדף הניהול ובחוברת; `logo.png` - אותו לוגו ברזולוציה גבוהה (1563x648), למיילים
 - `fonts/` - גופני Heebo ו-Frank Ruhl Libre
 - `letters/` - מכתבי גדולי ההוראה (PDF ותמונות לאתר)
-- `booklet/` - חוברת המידע: `hoveret.pdf`, המקור `src/index.html` וסקריפט הבנייה `build.js` (גישה רק מדף הניהול)
+- `booklet/` - חוברת המידע בשתי גרסאות: `hoveret.pdf` (מקור `src/index.html`) ו-`hoveret-yokra.pdf` - מהודרת (מקור `src/yokra.html`), וסקריפט הבנייה `build.js` (גישה רק מדף הניהול)
 - `functions/booklet/_middleware.js` - מגביל את `/booklet/*` למשתמשי דף הניהול
 
 ## הקמה ב-Cloudflare (פעם אחת)
@@ -28,10 +28,11 @@
 
 ## חוברת המידע
 - `booklet/hoveret.pdf` - החוברת המוכנה (8 עמודי A4: שער, שני מכתבי גדולי ההוראה, הצורך והפיתרון, קריאת גדולי ההוראה ודרכי ההרשמה, שאלות ותשובות, כריכה אחורית).
+- `booklet/hoveret-yokra.pdf` - אותו תוכן בעיצוב מהודר (כחול וזהב, מסגרות דקות). כפתור "הורדת החוברת" בדף הניהול פותח רשימה לבחירת הגרסה.
 - **הורדה:** בדף הניהול, כפתור "הורדת החוברת" בראש הדף.
 - כל התיקייה `/booklet/` זמינה **רק** למי שמחובר לדף הניהול (`functions/booklet/_middleware.js`); מי שאינו מחובר מועבר ל-`/admin`.
 - **עריכה:** הטקסט והעיצוב ב-`booklet/src/index.html` (תמונות וגופנים ב-`booklet/src/`). אחרי שינוי בונים מחדש את ה-PDF:
-  `node booklet/build.js` (דורש Playwright עם Chromium; `--preview` שומר גם תמונה של כל עמוד ב-`booklet/preview/`). הסקריפט מזהיר אם טקסט גולש מעמוד.
+  `node booklet/build.js` - בונה את שתי הגרסאות (דורש Playwright עם Chromium; `--preview` שומר גם תמונה של כל עמוד ב-`booklet/preview/`). הסקריפט מזהיר אם טקסט גולש מעמוד.
 
 ## צפייה ברישומים
 ב-D1 ← Console: `SELECT * FROM registrations ORDER BY id DESC;`
