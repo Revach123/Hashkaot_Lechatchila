@@ -23,440 +23,290 @@
 @font-face{font-family:Heebo;src:url(fonts/heebo-latin-800.woff2) format("woff2");font-weight:800;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
 
 @page{size:210mm 297mm;margin:0}
-:root{
-  --navy:#002160; --navy-2:#0c3480; --navy-deep:#00143d; --green:#346d0c; --green-soft:#eaf3e1;
-  --gold:#b08a3a; --gold-2:#d8bd7c; --gold-soft:#f3ead6; --paper:#fdfcf8; --ink:#1a2233; --muted:#4d5869; --line:#e2dccb;
-}
+:root{--navy:#10224f;--navy-d:#0a1838;--green:#3b6d14;--gold:#b48a3c;--gold-l:#d9bf86;--cream:#f6f0e4;--paper:#fbf8f1;--ink:#1f1d1a;--soft:#5b564d}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{background:#8a8f98;color:var(--ink);font:400 11.8pt/1.78 FRL,"Frank Ruhl Libre",serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-@media screen{.page{margin:10mm auto;box-shadow:0 6px 30px rgba(0,0,0,.35)}}
-.sans{font-family:Heebo,Arial,sans-serif}
-p{margin:0 0 3.2mm;text-align:justify}
-b,strong{font-weight:700}
-span[dir=ltr]{unicode-bidi:isolate;white-space:nowrap}
-
-/* ---------- עמוד ---------- */
+body{background:#777;color:var(--ink);font:400 11.6pt/1.68 FRL,serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media screen{.page{margin:10mm auto}}
+p{margin:0 0 2.6mm;text-align:justify}
+b{font-weight:700}
+span[dir=ltr],.ltr{unicode-bidi:isolate;white-space:nowrap}.ltr{direction:ltr}
 .page{position:relative;width:210mm;height:297mm;overflow:hidden;background:var(--paper);break-after:page;page-break-after:always}
 .page:last-child{break-after:auto;page-break-after:auto}
-.page .frame{position:absolute;inset:7mm;border:.35mm solid var(--gold-2);pointer-events:none}
-.page .frame::after{content:"";position:absolute;inset:1.2mm;border:.2mm solid var(--gold-2);opacity:.7}
-.corner{position:absolute;width:9mm;height:9mm;color:var(--gold)}
-.corner.tr{top:5.2mm;right:5.2mm}.corner.tl{top:5.2mm;left:5.2mm;transform:scaleX(-1)}
-.corner.br{bottom:5.2mm;right:5.2mm;transform:scaleY(-1)}.corner.bl{bottom:5.2mm;left:5.2mm;transform:scale(-1,-1)}
-.bsd{position:absolute;top:11mm;right:13mm;font:700 10pt FRL,serif;color:var(--navy)}
-.run{position:absolute;top:10mm;left:14mm;right:30mm;height:10mm;display:flex;align-items:center;gap:4mm;justify-content:flex-end}
-.run .t{font:500 8.4pt Heebo,sans-serif;color:var(--muted);letter-spacing:.3pt}
-.run img{height:9.5mm;mix-blend-mode:multiply}
-.run::before{content:"";flex:1;height:.25mm;background:linear-gradient(90deg,var(--gold-2),transparent)}
-.foot{position:absolute;bottom:10.5mm;left:16mm;right:16mm;display:flex;align-items:center;justify-content:center;font:400 8.2pt Heebo,sans-serif;color:var(--muted)}
-.foot .pn{width:8mm;height:8mm;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font:700 8.5pt Heebo,sans-serif;box-shadow:0 0 0 .6mm var(--paper),0 0 0 .9mm var(--gold-2)}
-.foot .url{direction:ltr;font-weight:500;color:var(--navy)}
-.body{position:absolute;top:25mm;bottom:22mm;left:17mm;right:17mm}
+.bsd{position:absolute;top:10mm;right:14mm;font:700 9.5pt FRL,serif;color:var(--ink);z-index:5}
+.dark .bsd{color:var(--cream)}
+/* פוליו: מספר עמוד + שם הפרק בפינה */
+.folio{position:absolute;bottom:10mm;left:16mm;display:flex;align-items:center;gap:3mm;font:500 8.4pt Heebo,sans-serif;color:var(--soft);z-index:5}
+.folio b{font:900 15pt FRL,serif;color:var(--gold)}
+.folio i{display:block;width:10mm;height:.3mm;background:var(--gold)}
+.dark .folio{color:#b9c1d6}
+.body{position:absolute;top:20mm;bottom:22mm;left:18mm;right:20mm}
 
-/* ---------- כותרות ---------- */
-.kicker{font:700 9pt Heebo,sans-serif;letter-spacing:1.6pt;color:var(--green);margin:0 0 1mm}
-h2{font:900 25pt/1.2 FRL,serif;color:var(--navy);margin:0 0 2mm}
-h2.sm{font-size:21pt}
-.orn{display:flex;align-items:center;gap:2.4mm;margin:0 0 5mm;color:var(--gold)}
-.orn i{display:block;height:.35mm;width:22mm;background:var(--gold)}
-.orn i:last-child{width:10mm;opacity:.6}
-.orn svg{width:3.2mm;height:3.2mm}
-.center,.center p{text-align:center}.center .orn{justify-content:center}.center .orn i:last-child{width:22mm;opacity:1}
+/* כותרות פרק: פס ירוק עבה מעל, כותרת גדולה מיושרת לימין */
+.h{margin:0 0 6mm}
+.h::before{content:"";display:block;width:16mm;height:2.4mm;background:var(--green);margin-bottom:4mm}
+.h h2{font:900 34pt/1 FRL,serif;color:var(--navy);margin:0;letter-spacing:-.3pt}
+.dark .h::before{background:var(--gold)}
+.dark .h h2{color:var(--cream)}
+.cols{column-count:2;column-gap:8mm}
+.cols p{break-inside:avoid-column}
 
 /* ---------- שער ---------- */
-.cover{background:radial-gradient(130mm 90mm at 50% 34%,#fff 0%,var(--paper) 70%)}
-.cover .pattern{position:absolute;inset:0;background-image:radial-gradient(rgba(176,138,58,.16) .35mm,transparent .4mm);background-size:6mm 6mm;mask-image:radial-gradient(120mm 110mm at 50% 35%,transparent 40%,#000 100%);-webkit-mask-image:radial-gradient(120mm 110mm at 50% 35%,transparent 40%,#000 100%)}
-.cover .top{position:absolute;top:27mm;left:0;right:0;text-align:center}
-.cover .seal{display:inline-block;font:500 9pt Heebo,sans-serif;letter-spacing:2.2pt;color:var(--gold);border-top:.3mm solid var(--gold-2);border-bottom:.3mm solid var(--gold-2);padding:1.2mm 6mm;margin-bottom:12mm}
-.cover .logo{width:128mm;display:block;margin:0 auto;mix-blend-mode:multiply}
-.cover .title{font:900 30pt/1.25 FRL,serif;color:var(--navy);margin:13mm 0 3mm}
-.cover .title em{font-style:normal;color:var(--green)}
-.cover .subtitle{font:400 13.5pt/1.6 FRL,serif;color:var(--muted);max-width:150mm;margin:0 auto;text-align:center}
-.cover .divider{display:flex;justify-content:center;align-items:center;gap:3mm;margin:9mm 0 8mm;color:var(--gold)}
-.cover .divider i{height:.35mm;width:34mm;background:linear-gradient(90deg,transparent,var(--gold))}
-.cover .divider i:last-child{background:linear-gradient(90deg,var(--gold),transparent)}
-.cover .divider svg{width:5mm;height:5mm}
-.cover .call{font:700 15pt FRL,serif;color:var(--navy);letter-spacing:.4pt}
-.cover .toc{display:flex;justify-content:center;flex-wrap:wrap;gap:2mm 0;margin-top:12mm;font:500 9.6pt Heebo,sans-serif;color:var(--muted)}
-.cover .toc span{padding:0 3.4mm;border-inline-start:.3mm solid var(--gold-2)}
-.cover .toc span:first-child{border:0}
-.cover .funds{display:flex;justify-content:center;gap:3mm;margin-top:9mm}
-.cover .funds span{display:flex;align-items:center;gap:1.8mm;font:700 10.4pt Heebo,sans-serif;color:var(--navy);background:#fff;border:.3mm solid var(--gold-2);border-radius:99px;padding:1.6mm 4.2mm}
-.cover .funds svg{width:4mm;height:4mm;color:var(--green)}
-.cover .band{position:absolute;left:0;right:0;bottom:0;height:52mm;background:linear-gradient(160deg,var(--navy-deep),var(--navy) 60%,#0a2a6b);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 22mm}
-.cover .band::before{content:"";position:absolute;top:0;left:0;right:0;height:1.4mm;background:linear-gradient(90deg,var(--gold),var(--gold-2),var(--gold))}
-.cover .band h3{font:900 17pt/1.3 FRL,serif;margin:0 0 1.5mm}
-.cover .band .band-ways p{text-align:left}
-.cover .band p{font:400 10.4pt/1.6 Heebo,sans-serif;color:#d7e0f0;margin:0;text-align:right}
-.cover .band .ph{font:800 15pt Heebo,sans-serif;direction:ltr;display:inline-block;color:#fff;margin-top:2mm;letter-spacing:.5pt}
-.cover .band .ph small{font:500 9.5pt Heebo,sans-serif;color:#cfe6bd;margin-inline-start:2mm}
+.cover{background:var(--cream)}
+.cover .logo{position:absolute;top:22mm;left:0;right:0;margin:auto;width:118mm;display:block}
+.cover .head{position:absolute;top:98mm;right:20mm;left:20mm;text-align:center}
+.cover .head .l1,.cover .head .l3{font:900 30pt/1.12 FRL,serif;color:var(--navy);display:block}
+.cover .head .l2{font:900 58pt/1.02 FRL,serif;color:var(--green);display:block;margin:1mm 0 1.5mm;letter-spacing:-.8pt}
+.cover .head .bar{width:58mm;height:1.6mm;background:var(--navy);margin:6mm auto 4mm}
+.cover .head p{font:400 14pt/1.5 FRL,serif;color:var(--ink);max-width:150mm;text-align:center;margin:0 auto;text-wrap:balance}
+.cover .block{position:absolute;left:0;right:0;bottom:0;height:86mm;background:var(--navy);color:var(--cream);padding:17mm 20mm 0}
+.cover .block .t{font:900 21pt/1.3 FRL,serif;margin:0;text-align:right}
+.cover .block .f{font:500 10.5pt Heebo,sans-serif;color:var(--gold-l);margin:3mm 0 0;letter-spacing:.3pt;text-align:right}
+.cover .block .ph{position:absolute;right:20mm;bottom:15mm;text-align:right}
+.cover .block .ph small{display:block;font:500 10pt Heebo,sans-serif;color:var(--gold-l);margin-bottom:.5mm}
+.cover .block .ph span{font:800 30pt/1 Heebo,sans-serif;direction:ltr;display:inline-block;letter-spacing:.4pt}
+.cover .block .reg{position:absolute;left:20mm;bottom:15mm;font:400 11pt/1.5 FRL,serif;color:#cfd6e6;text-align:left;margin:0}
+/* חותם עגול על קו התפר */
+.seal{position:absolute;left:22mm;top:calc(297mm - 86mm - 23mm);width:46mm;height:46mm;border-radius:50%;background:var(--gold);color:#fff;display:grid;place-items:center;text-align:center;z-index:3}
+.seal::before{content:"";position:absolute;inset:1.6mm;border-radius:50%;border:.35mm solid rgba(255,255,255,.75)}
+.seal span{font:700 11.5pt/1.3 FRL,serif}
+.seal span em{display:block;font-style:normal;font:900 15pt/1.2 FRL,serif}
 
 /* ---------- מכתבים ---------- */
-.letter-page .body{top:24mm}
-.letter-head{text-align:center;margin-bottom:4mm}
-.letter-head .note{font:500 9pt Heebo,sans-serif;color:var(--muted);margin:0}
-.letter-card{position:relative;margin:0 auto;background:#fff;padding:4mm;border:.3mm solid var(--line);box-shadow:0 2.5mm 7mm -3mm rgba(0,20,61,.28)}
-.letter-card::before{content:"";position:absolute;inset:1.6mm;border:.25mm solid var(--gold-2);pointer-events:none}
-.letter-card img{display:block;width:100%;height:auto}
-.warn{width:160mm;margin:6mm auto 0;border:.45mm solid var(--navy);border-radius:2.5mm;background:#fff;padding:3mm 5mm;text-align:center;font:700 11pt/1.6 FRL,serif;color:var(--navy)}
+.letter-wrap{position:relative;margin:0 auto}
+.letter-wrap::before{content:"";position:absolute;top:5mm;left:-5mm;right:5mm;bottom:-5mm;background:var(--navy)}
+.letter-wrap img{position:relative;display:block;width:100%;height:auto;border:.25mm solid #d8d2c4}
+.warn{margin:10mm auto 0;padding:0 8mm;border-right:1.4mm solid var(--gold);font:700 11pt/1.55 FRL,serif;color:var(--navy);text-align:right}
 
-/* ---------- טקסט רציף ---------- */
-.sec{margin-bottom:7mm}
-.sec-head{display:flex;align-items:flex-start;gap:4mm}
-.sec-num{flex:none;width:13mm;height:13mm;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font:900 16pt FRL,serif;box-shadow:0 0 0 1mm var(--paper),0 0 0 1.35mm var(--gold-2);margin-top:1mm}
-.lead{color:var(--ink)}
-.pull{position:relative;margin:4mm 0 5mm;padding:6mm 10mm 6mm 8mm;background:linear-gradient(135deg,var(--navy),#0b3482);color:#fff;border-radius:2.5mm;overflow:hidden}
-.pull::before{content:"\201D";position:absolute;top:-9mm;right:3mm;font:900 50pt FRL,serif;color:rgba(216,189,124,.35)}
-.pull p{margin:0;text-align:right;position:relative}
-.pull .big{font:900 18pt/1.35 FRL,serif;color:#fff;margin-bottom:1.5mm}
-.pull .sm{font:400 11.8pt/1.6 FRL,serif;color:#dce5f4}
-.features{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin-top:4mm}
-.feature{display:flex;flex-direction:column;gap:2mm;align-items:flex-start;background:#fff;border:.3mm solid var(--line);border-radius:2.5mm;padding:3.2mm 3.6mm}
-.feature svg{flex:none;width:7.5mm;height:7.5mm;padding:1.4mm;border-radius:50%;background:var(--green-soft);color:var(--green)}
-.feature b{display:block;font:700 10.6pt/1.35 Heebo,sans-serif;color:var(--navy)}
-.feature div>span{display:block;font:400 9.2pt/1.45 Heebo,sans-serif;color:var(--muted)}
-.feat-title{font:700 9pt Heebo,sans-serif;letter-spacing:1.4pt;color:var(--gold);margin:6mm 0 0;display:flex;align-items:center;gap:3mm}
-.feat-title::after{content:"";flex:1;height:.25mm;background:var(--line)}
-.feat-note{font:400 8.4pt Heebo,sans-serif;color:var(--muted);margin:2mm 0 0}
+/* ---------- הצורך והפיתרון ---------- */
+.lede{font-size:12.8pt;line-height:1.6;color:var(--navy);font-weight:500}
+.statement{margin:0 -20mm 5mm -18mm;padding:5.5mm 20mm 5.5mm 18mm;background:var(--green);color:#fff}
+.statement .big{font:900 27pt/1.1 FRL,serif;margin:0 0 2mm;text-align:right}
+.statement p{font:400 13.4pt/1.5 FRL,serif;margin:0;text-align:right;color:#eef3e6}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);margin-top:6mm;border-top:.35mm solid var(--ink)}
+.plan>div{padding:4mm 3.4mm 0 3.4mm;border-left:.25mm solid #cfc7b6}
+.plan>div:last-child{border-left:0}
+.plan .n{display:block;font:900 22pt/1 FRL,serif;color:var(--gold);margin-bottom:2mm}
+.plan b{display:block;font:700 11.4pt/1.3 FRL,serif;color:var(--navy);margin-bottom:1mm}
+.plan .d{display:block;font:400 10pt/1.45 FRL,serif;color:var(--soft)}
+.plan-head{display:flex;justify-content:space-between;align-items:baseline;margin-top:4mm}
+.plan-head h3{font:900 15pt FRL,serif;color:var(--navy);margin:0}
+.plan-head small{font:400 9pt Heebo,sans-serif;color:var(--soft)}
 
-.cta{position:relative;margin:5mm 0;padding:7mm 8mm;border-radius:3mm;text-align:center;color:#fff;background:linear-gradient(120deg,var(--navy) 0%,#0b3482 62%,var(--green) 140%);overflow:hidden}
-.cta::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.13) .3mm,transparent .35mm);background-size:4mm 4mm}
-.cta>*{position:relative}
-.cta p{text-align:center}
-.cta .big{font:900 20pt/1.35 FRL,serif;margin:0}
-.cta .big em{font-style:normal;color:var(--gold-2)}
-.emph{font-weight:700;color:var(--navy);text-align:center;margin:0 0 3mm}
-.reg{display:block;align-items:center;background:#fff;border:.3mm solid var(--line);border-radius:3mm;padding:5mm 6mm;margin-top:5mm;box-shadow:0 2mm 6mm -3mm rgba(0,20,61,.2)}
-.reg h3{font:900 14pt FRL,serif;color:var(--navy);margin:0 0 .5mm}
-.reg .sub{font:400 9.6pt Heebo,sans-serif;color:var(--muted);margin:0 0 3mm}
-.reg ul{list-style:none;margin:0;padding:0;font:400 10pt/1.45 Heebo,sans-serif;display:grid;grid-template-columns:1fr 1fr;gap:2.4mm 5mm}
-.reg li{display:flex;gap:2.6mm;align-items:center}
-.reg li:last-child{margin-bottom:0}
-.reg li .np{flex:none;width:7mm;height:7mm;object-fit:contain}
-.reg li svg{flex:none;width:7mm;height:7mm;padding:1.4mm;border-radius:50%;background:var(--navy);color:#fff}
-.reg li b{color:var(--navy)}
-.reg .ltr{direction:ltr;unicode-bidi:isolate;font-weight:700;color:var(--navy)}
+/* ---------- קריאה (עמוד כהה) ---------- */
+.dark{background:var(--navy);color:var(--cream)}
+.dark p{color:#e3e6ee}
+.cta{margin:7mm 0 7mm;padding:0}
+.cta .a{font:700 17pt/1.3 FRL,serif;color:var(--cream);display:block}
+.cta .b{font:900 52pt/1.02 FRL,serif;color:var(--gold-l);display:block;letter-spacing:-.6pt}
+.cta .rule{width:100%;height:.3mm;background:var(--gold);margin-top:6mm}
+.dark .emph{font:700 13pt FRL,serif;color:var(--cream);margin-bottom:2mm}
+.ways5{position:absolute;left:0;right:0;bottom:0;background:var(--cream);color:var(--ink);padding:9mm 20mm 20mm 18mm}
+.ways5 h3{font:900 19pt FRL,serif;color:var(--navy);margin:0 0 1mm}
+.ways5 .s{font:400 10.5pt FRL,serif;color:var(--soft);margin:0 0 4mm;text-align:right}
+.ways5 ol{list-style:none;margin:0;padding:0;columns:2;column-gap:9mm}
+.ways5 li{break-inside:avoid;display:flex;gap:3mm;margin:0 0 3mm;font:400 11pt/1.45 FRL,serif}
+.ways5 li .n{flex:none;font:900 15pt/1.1 FRL,serif;color:var(--gold);width:5mm}
+.ways5 li b{color:var(--navy)}
 
 /* ---------- שו"ת ---------- */
-.qa{column-count:2;column-gap:9mm;column-rule:.25mm solid var(--line)}
-.qa-intro{column-span:all}
-.q{break-inside:avoid;margin:0 0 7mm}
-.q h3{display:flex;gap:2.4mm;align-items:flex-start;font:700 13pt/1.4 FRL,serif;color:var(--navy);margin:0 0 2.2mm}
-.q h3 .n{flex:none;min-width:6.2mm;height:6.2mm;border-radius:50%;background:var(--gold-soft);color:var(--gold);border:.25mm solid var(--gold-2);display:grid;place-items:center;font:800 8.4pt Heebo,sans-serif;margin-top:.4mm}
-.q p{margin:0 0 2.4mm}
-.box{break-inside:avoid;border:.45mm solid var(--navy);border-radius:2.5mm;padding:5mm 4.6mm 4mm;margin:3mm 0 6.2mm;background:#fff;position:relative}
-.box h4{position:absolute;top:-3mm;right:4mm;margin:0;background:var(--navy);color:#fff;font:700 8.8pt Heebo,sans-serif;padding:.8mm 3mm;border-radius:99px;letter-spacing:.4pt}
-.box p{color:var(--ink);margin:1mm 0 1.6mm}
-.help-box{padding-top:6mm}
-.help-box h4{font-size:10pt}
-.hb-contact{list-style:none;margin:2mm 0 0;padding:0;font:400 10pt/1.5 Heebo,sans-serif}
-.hb-contact li{display:flex;gap:2mm;align-items:center;margin-top:1.6mm}
-.hb-contact svg{flex:none;width:6mm;height:6mm;padding:1.2mm;border-radius:50%;background:var(--navy);color:#fff}
-.hb-contact .ltr{direction:ltr;unicode-bidi:isolate;font-weight:700;color:var(--navy)}
-.box p:last-child{margin-bottom:0}
+.qa{column-count:2;column-gap:9mm;column-rule:.25mm solid #d6cebd}
+.qa-top{column-span:all}
+.q{display:flex;gap:3mm;break-inside:avoid;margin:0 0 5.4mm}
+.q .qn{flex:none;width:6.5mm;font:900 19pt/1 FRL,serif;color:var(--gold);margin-top:-.6mm}
+.q>div{min-width:0}
+.q h3{font:700 12.2pt/1.4 FRL,serif;color:var(--navy);margin:0 0 1.4mm}
+.q p{margin:0 0 2mm}
+.helpbox{break-inside:avoid;background:var(--green);color:#fff;padding:6mm 5.5mm 5mm;margin-top:2mm}
+.helpbox h4{font:900 15pt/1.25 FRL,serif;margin:0 0 2mm}
+.helpbox p{color:#eef3e6;text-align:right}
+.helpbox .c{font:500 10pt/1.6 Heebo,sans-serif;margin:0;color:#fff}
 
 /* ---------- כריכה אחורית ---------- */
-.back{background:radial-gradient(160mm 110mm at 80% 0%,#123f93 0%,transparent 60%),linear-gradient(165deg,var(--navy-deep) 0%,var(--navy) 55%,#0a2a6b 100%);color:#fff}
-.back .frame{border-color:rgba(216,189,124,.55)}
-.back .frame::after{border-color:rgba(216,189,124,.4)}
-.back .bsd{color:var(--gold-2)}
-.back .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) .25mm,transparent .25mm),linear-gradient(90deg,rgba(255,255,255,.04) .25mm,transparent .25mm);background-size:12mm 12mm;mask-image:linear-gradient(180deg,#000,transparent 80%);-webkit-mask-image:linear-gradient(180deg,#000,transparent 80%)}
-.back .body{top:24mm}
-.reg-head{text-align:center}
-.reg-head h2{color:#fff;font-size:30pt;margin:0 0 2mm}
-.reg-head .orn{justify-content:center;color:var(--gold-2)}.reg-head .orn i{background:var(--gold-2);width:22mm}.reg-head .orn i:last-child{opacity:1}
-.reg-head p{text-align:center;color:#dce5f4;font-size:13pt;margin:0}
-.phone-big{margin:9mm 0 0;padding:7mm 0 6mm;text-align:center;border-top:.4mm solid rgba(216,189,124,.6);border-bottom:.4mm solid rgba(216,189,124,.6)}
-.phone-big .lbl{display:block;font:700 13pt Heebo,sans-serif;color:#a9dc86;letter-spacing:.6pt}
-.phone-big .num{display:block;direction:ltr;font:800 80pt/1.05 Heebo,sans-serif;color:#fff;letter-spacing:-1pt;white-space:nowrap}
-.phone-big .ext{display:block;font:400 11pt Heebo,sans-serif;color:#a9b8d3}
-.ways{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-top:9mm}
-.way{display:flex;gap:4mm;align-items:center;background:#fff;border-radius:3mm;padding:5mm 5mm;color:var(--ink);box-shadow:0 3mm 8mm -4mm rgba(0,0,0,.5)}
-.way .ic{flex:none;width:14mm;height:14mm;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center}
-.way .ic svg{width:7mm;height:7mm}
-.way .ic.img{background:none}.way .ic.img img{width:14mm;height:14mm;object-fit:contain}
-.way b{display:block;font:800 14pt/1.3 Heebo,sans-serif;color:var(--navy)}
-.way span{display:block;font:400 11pt/1.5 Heebo,sans-serif;color:var(--muted)}
-.way .ltr{display:inline;direction:ltr;unicode-bidi:isolate;font-weight:700;color:var(--navy)}
-.help{display:grid;grid-template-columns:1fr 50mm;gap:9mm;align-items:center}
-.help h2{color:#fff;font-size:24pt}
-.help .orn{color:var(--gold-2)}.help .orn i{background:var(--gold-2)}
-.help p{font-size:13pt;color:#dce5f4;text-align:right}
-.help .badge{width:50mm;height:50mm;border-radius:50%;background:#fff;padding:2mm;box-shadow:0 0 0 1.2mm var(--gold-2),0 4mm 12mm -4mm rgba(0,0,0,.6)}
-.help .badge img{width:100%;height:100%;border-radius:50%;display:block}
-.contact{margin-top:12mm;background:rgba(255,255,255,.07);border:.3mm solid rgba(255,255,255,.16);border-radius:3mm;padding:7mm 8mm}
-.contact h3{font:900 15pt FRL,serif;color:#fff;margin:0 0 4mm;display:flex;align-items:center;gap:3mm}
-.contact h3::after{content:"";flex:1;height:.25mm;background:rgba(216,189,124,.5)}
-.contact .rows{display:block}
-.contact ul{list-style:none;margin:0;padding:0;font:400 11pt/1.5 Heebo,sans-serif;color:#dce5f4}
-.contact li{display:flex;gap:3mm;align-items:center;margin-bottom:3.4mm}
-.contact li:last-child{margin-bottom:0}
-.contact li svg{flex:none;width:8mm;height:8mm;padding:1.6mm;border-radius:50%;background:rgba(143,209,106,.16);color:#a9dc86}
-.contact .ltr{direction:ltr;unicode-bidi:isolate;font-weight:700;color:#fff}
-.contact .muted{color:#a9b8d3;font-size:9.6pt}
-.quote-line{margin:16mm 0 0;text-align:center}
-.quote-line .q1{font:900 22pt/1.4 FRL,serif;color:var(--gold-2);margin:0;text-align:center}
-.quote-line .q2{font:400 10pt Heebo,sans-serif;color:#a9b8d3;margin:2mm 0 0;text-align:center}
-.back .brand{position:absolute;bottom:26mm;left:0;right:0;text-align:center}
-.back .brand .card{display:inline-block;background:#fff;border-radius:3mm;padding:3.5mm 7mm;box-shadow:0 4mm 12mm -5mm rgba(0,0,0,.6)}
-.back .brand img{height:24mm;display:block}
-.back .legal{position:absolute;bottom:14mm;left:20mm;right:20mm;text-align:center;font:400 8.2pt/1.55 Heebo,sans-serif;color:#9fb0cf;margin:0}
+.back .h h2{font-size:40pt}
+.back .sub{font:400 13pt FRL,serif;color:#cfd6e6;margin:-2mm 0 0;text-align:right}
+.phone{margin-top:14mm}
+.phone small{display:block;font:500 11pt Heebo,sans-serif;color:var(--gold-l);letter-spacing:.4pt}
+.phone .num{display:block;direction:ltr;text-align:right;font:800 70pt/1.05 Heebo,sans-serif;color:var(--cream);letter-spacing:-1pt;white-space:nowrap;margin:1mm 0}
+.phone .ext{font:400 11pt FRL,serif;color:#cfd6e6}
+.ways4{display:grid;grid-template-columns:1fr 1fr;margin-top:12mm;border-top:.35mm solid var(--gold)}
+.ways4>div{padding:6mm 0 6mm 6mm;border-bottom:.35mm solid var(--gold);position:relative}
+.ways4>div:nth-child(odd){padding:6mm 0 6mm 6mm;border-left:.35mm solid var(--gold)}
+.ways4>div:nth-child(even){padding:6mm 6mm 6mm 0}
+.ways4 b{display:block;font:900 17pt/1.25 FRL,serif;color:var(--gold-l);margin-bottom:1.5mm}
+.ways4 .d{display:block;font:400 11.4pt/1.5 FRL,serif;color:var(--cream)}
+.ways4 img{position:absolute;left:6mm;top:5mm;width:17mm;height:17mm;object-fit:contain;background:#fff;border-radius:50%}
+.ways4>div:nth-child(odd) img{left:6mm}
+.back .strip{position:absolute;left:0;right:0;bottom:0;height:50mm;background:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4mm}
+.back .strip img{width:84mm}
+.back .strip p{font:400 8.8pt FRL,serif;color:var(--soft);margin:0;text-align:center;max-width:160mm}
 </style>
 </head>
 <body>
 
-<!-- רכיבים חוזרים: פינות המסגרת -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <symbol id="corner" viewBox="0 0 40 40"><path d="M2 38V14C2 7.4 7.4 2 14 2h24" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 38V18c0-5.5 4.5-10 10-10h20" fill="none" stroke="currentColor" stroke-width=".8"/><circle cx="14" cy="14" r="2.4" fill="currentColor"/></symbol>
-    <symbol id="diamond" viewBox="0 0 20 20"><path d="M10 1 19 10 10 19 1 10Z" fill="currentColor"/><path d="M10 5.5 14.5 10 10 14.5 5.5 10Z" fill="#fdfcf8"/><circle cx="10" cy="10" r="1.6" fill="currentColor"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2.5" y="4.5" width="19" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="m3 6 9 7 9-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 12h19M12 2.5c2.6 2.8 3.8 6 3.8 9.5s-1.2 6.7-3.8 9.5c-2.6-2.8-3.8-6-3.8-9.5s1.2-6.7 3.8-9.5Z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
-    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 20h18M6 16l4-5 3 3 5-7M15 7h3v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-    <symbol id="i-globe" viewBox="0 0 24 24"><path d="M4 19.5V6a2 2 0 0 1 2-2h12v15.5M4 19.5A1.5 1.5 0 0 0 5.5 21H18M8.5 8h6M8.5 11.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="i-form" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 3v5h5M9 13h6M9 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.6 12 2.4 2.4 4.4-4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  </defs>
-</svg>
-
-<!-- ================= עמוד 1: שער ================= -->
+<!-- עמוד 1: שער -->
 <section class="page cover">
-  <div class="pattern"></div>
-  <div class="frame"></div>
-  <svg class="corner tr"><use href="#corner"/></svg><svg class="corner tl"><use href="#corner"/></svg>
   <div class="bsd">בס"ד</div>
-  <div class="top">
-    <div class="seal">על פי קריאת גדולי ההוראה שליט"א</div>
-    <img class="logo" src="../../logo.svg" alt="השקעה לכתחילה">
-    <div class="title">מסלולי פנסיה וגמל <em>מחקי מדדים</em><br>בהידור הגבוה ביותר</div>
-    <p class="subtitle">ללא כל חשש איסורי ריבית ושאר איסורים, וללא הסתמכות על היתר עיסקא</p>
-    <div class="divider"><i></i><svg><use href="#diamond"/></svg><i></i></div>
-    <div class="call">רישום מקדים לציבור בני התורה המדקדקים</div>
-    <div class="funds"><span><svg><use href="#i-check"/></svg>קרנות פנסיה</span><span><svg><use href="#i-check"/></svg>קרנות השתלמות</span><span><svg><use href="#i-check"/></svg>גמל להשקעה</span><span><svg><use href="#i-check"/></svg>חיסכון לכל ילד</span></div>
-    <div class="toc"><span>קריאת גדולי ההוראה</span><span>הצורך</span><span>הפיתרון</span><span>שאלות ותשובות</span><span>דרכי ההרשמה</span></div>
+  <img class="logo" src="../../logo.svg" alt="השקעה לכתחילה">
+  <div class="head">
+    <span class="l1">מסלולי פנסיה וגמל</span>
+    <span class="l2">מחקי מדדים</span>
+    <span class="l3">בהידור הגבוה ביותר</span>
+    <div class="bar"></div>
+    <p>ללא כל חשש איסורי ריבית ושאר איסורים, וללא הסתמכות על היתר עיסקא</p>
   </div>
-  <div class="band">
-    <div>
-      <h3>הירשמו, והשפיעו לדורות!</h3>
-      <p>ההרשמה קלה ומהירה, אינה דורשת הכנות כלשהן, ואינה מחייבת.</p>
-    </div>
-    <div class="band-ways">
-      <p><span class="ph">03-306-5323<small>קו מידע והרשמה</small></span></p>
-    </div>
+  <div class="seal"><span>על פי קריאת<em>גדולי ההוראה</em>שליט"א</span></div>
+  <div class="block">
+    <p class="t">רישום מקדים לציבור<br>בני התורה המדקדקים</p>
+    <p class="f">קרנות פנסיה &nbsp;|&nbsp; קרנות השתלמות &nbsp;|&nbsp; גמל להשקעה &nbsp;|&nbsp; חיסכון לכל ילד</p>
+    <div class="ph"><small>קו מידע והרשמה</small><span>03-306-5323</span></div>
+    <p class="reg">הירשמו, והשפיעו לדורות!<br>ההרשמה קלה, מהירה ואינה מחייבת.</p>
   </div>
 </section>
 
-<!-- ================= עמוד 2: מכתב א' ================= -->
-<section class="page letter-page">
-  <div class="frame"></div>
+<!-- עמוד 2 -->
+<section class="page">
   <div class="bsd">בס"ד</div>
-  <div class="run"><span class="t">חיסכון והשקעות למהדרין ללא צורך בהיתר עיסקא</span><img src="../../logo.svg" alt=""></div>
   <div class="body">
-    <div class="letter-head center">
-      <h2 class="sm">קריאת גדולי ההוראה שליט"א</h2>
-      <div class="orn"><i></i><svg><use href="#diamond"/></svg><i></i></div>
-    </div>
-    <div class="letter-card" style="width:168mm"><img src="img/letter-1.jpg" alt="קריאת גדולי ההוראה שליט&quot;א"></div>
+    <div class="h"><h2>קריאת גדולי ההוראה<br>שליט"א</h2></div>
+    <div class="letter-wrap" style="width:150mm;margin-right:4mm"><img src="img/letter-1.jpg" alt="קריאת גדולי ההוראה שליט&quot;א"></div>
   </div>
-  <div class="foot"><span class="pn">2</span></div>
+  <div class="folio"><b>2</b><i></i><span>קריאת גדולי ההוראה</span></div>
 </section>
 
-<!-- ================= עמוד 3: מכתב ב' ================= -->
-<section class="page letter-page">
-  <div class="frame"></div>
+<!-- עמוד 3 -->
+<section class="page">
   <div class="bsd">בס"ד</div>
-  <div class="run"><span class="t">חיסכון והשקעות למהדרין ללא צורך בהיתר עיסקא</span><img src="../../logo.svg" alt=""></div>
   <div class="body">
-    <div class="letter-head center">
-      <h2 class="sm">קריאת גדולי ההוראה שליט"א</h2>
-      <div class="orn"><i></i><svg><use href="#diamond"/></svg><i></i></div>
-    </div>
-    <div class="letter-card" style="width:132mm"><img src="img/letter-2.jpg" alt="קריאת גדולי ההוראה שליט&quot;א"></div>
+    <div class="letter-wrap" style="width:144mm;margin-top:6mm;margin-right:4mm"><img src="img/letter-2.jpg" alt="קריאת גדולי ההוראה שליט&quot;א"></div>
     <div class="warn">הדברים אינם מתייחסים לכדאיות החיסכון במסלולים בסיכון גבוה, ועל כל אחד להיוועץ ולשקול את מעשיו בכובד הראש הראוי.</div>
   </div>
-  <div class="foot"><span class="pn">3</span></div>
+  <div class="folio"><b>3</b><i></i><span>קריאת גדולי ההוראה</span></div>
 </section>
 
-<!-- ================= עמוד 4: הצורך והפיתרון ================= -->
+<!-- עמוד 4: הצורך והפיתרון -->
 <section class="page">
-  <div class="frame"></div>
   <div class="bsd">בס"ד</div>
-  <div class="run"><span class="t">חיסכון והשקעות למהדרין ללא צורך בהיתר עיסקא</span><img src="../../logo.svg" alt=""></div>
   <div class="body">
-    <div class="sec">
-      <div class="sec-head"><div class="sec-num">א</div><div>
-        <h2>הצורך</h2>
-        <div class="orn"><i></i><svg><use href="#diamond"/></svg><i></i></div>
-      </div></div>
-      <p class="lead">כידוע, קיים ביקוש רב לניהול כספי הפנסיה וקופות הגמל (חיסכון לכל ילד, השתלמות, וגמל להשקעה) במסלולים מחקי מדדים כגון <span dir="ltr">S&amp;P 500</span> מתוך ההנחה שבהתמדה בהשקעה כזו לאורך שנים רבות הסיכוי לרווחים משמעותיים גדול מהסיכון להפסד.</p>
-      <p>אמנם, כיום כל ההכשרים הקיימים למסלולים אלו מבוססים על היתר עיסקא, כך שרבים מציבור המדקדקים המעוניינים להימנע מהסתמכות על הת"ע ולהשקיע את חסכונותיהם רק באופן שהוא לכתחילה - נאלצים להשאיר את חסכונותיהם ב'מסלולי הלכה' הישנים, גם כאשר המסלולים המנייתיים בסיכון גבוה מתאימים להם מבחינה פיננסית.</p>
-      <p>כמו"כ רבים העבירו את חסכונותיהם ממסלולי ההלכה למסלולים מנייתיים מאחר שסברו שהוא הפסד מרובה, והקלו בזה בהעדר תחליף מהודר יותר, או מחמת העדר מודעות להבדלים ברמות הכשרות שבין המסלולים.</p>
+    <div class="h"><h2>הצורך</h2></div>
+    <p class="lede">כידוע, קיים ביקוש רב לניהול כספי הפנסיה וקופות הגמל (חיסכון לכל ילד, השתלמות, וגמל להשקעה) במסלולים מחקי מדדים כגון <span dir="ltr">S&amp;P 500</span> מתוך ההנחה שבהתמדה בהשקעה כזו לאורך שנים רבות הסיכוי לרווחים משמעותיים גדול מהסיכון להפסד.</p>
+    <div class="cols"><p>אמנם, כיום כל ההכשרים הקיימים למסלולים אלו מבוססים על היתר עיסקא, כך שרבים מציבור המדקדקים המעוניינים להימנע מהסתמכות על הת"ע ולהשקיע את חסכונותיהם רק באופן שהוא לכתחילה - נאלצים להשאיר את חסכונותיהם ב'מסלולי הלכה' הישנים, גם כאשר המסלולים המנייתיים בסיכון גבוה מתאימים להם מבחינה פיננסית.</p><p>כמו"כ רבים העבירו את חסכונותיהם ממסלולי ההלכה למסלולים מנייתיים מאחר שסברו שהוא הפסד מרובה, והקלו בזה בהעדר תחליף מהודר יותר, או מחמת העדר מודעות להבדלים ברמות הכשרות שבין המסלולים.</p></div>
+
+    <div class="h" style="margin-top:4mm"><h2>הפיתרון</h2></div>
+    <div class="statement bleed">
+      <p class="big">מצב זה אינו הכרחי!</p>
+      <p>ניתן בהחלט לנהל מסלולים מחקי מדדים גם באופן שלא יהיה בו כל חשש ריבית, ולא יזדקקו בו כלל להיתר עיסקא!</p>
     </div>
+    <div class="cols"><p>ואכן, כאשר פנינו לחברות והצגנו בפניהם דרכי השקעה לכתחילה, נענו ברצון להקים ולהכשיר מסלולים כאלו, אך דרשו הוכחה על הביקוש הציבורי למוצר כזה, קודם שישקיעו בהקמתו.</p><p>לשם כך אנו עורכים כעת הרשמה בכדי להביא בפני החברות את דרישת הציבור להכשרת מסלולים מחקי מדדים ברמת ההידור הגבוהה ביותר, וללא כל חשש איסורי ריבית ושאר איסורים.</p></div>
 
-    <div class="sec">
-      <div class="sec-head"><div class="sec-num">ב</div><div>
-        <h2>הפיתרון</h2>
-        <div class="orn"><i></i><svg><use href="#diamond"/></svg><i></i></div>
-      </div></div>
-      <div class="pull">
-        <p class="big">מצב זה אינו הכרחי!</p>
-        <p class="sm">ניתן בהחלט לנהל מסלולים מחקי מדדים גם באופן שלא יהיה בו כל חשש ריבית, ולא יזדקקו בו כלל להיתר עיסקא!</p>
-      </div>
-      <p>ואכן, כאשר פנינו לחברות והצגנו בפניהם דרכי השקעה לכתחילה, נענו ברצון להקים ולהכשיר מסלולים כאלו, אך דרשו הוכחה על הביקוש הציבורי למוצר כזה, קודם שישקיעו בהקמתו.</p>
-      <p>לשם כך אנו עורכים כעת הרשמה בכדי להביא בפני החברות את דרישת הציבור להכשרת מסלולים מחקי מדדים ברמת ההידור הגבוהה ביותר, וללא כל חשש איסורי ריבית ושאר איסורים.</p>
-
+    <div class="plan-head"><h3>המתווה בקצרה</h3><small>* ע"פ התכנית. ראו פירוט בשאלות ותשובות.</small></div>
+    <div class="plan">
+      <div><span class="n">1</span><b>מחקי מדדים מובילים</b><span class="d">כגון <span dir="ltr">S&amp;P 500</span>, מדד עולמי וכדו'</span></div>
+      <div><span class="n">2</span><b>ללא פיקדונות בבנקים וללא הלואה</b><span class="d">בריבית לחברות</span></div>
+      <div><span class="n">3</span><b>אג"ח ממשלות בלבד</b><span class="d">ובהעדפה לאג"ח של ממשלות זרות</span></div>
+      <div><span class="n">4</span><b>מתווה "גלאט הון"</b><span class="d">ללא צורך בהיתר עיסקא</span></div>
     </div>
   </div>
-  <div class="foot"><span class="pn">4</span></div>
+  <div class="folio"><b>4</b><i></i><span>הצורך והפיתרון</span></div>
 </section>
 
-<!-- ================= עמוד 5: קריאת גדולי ההוראה ================= -->
-<section class="page">
-  <div class="frame"></div>
+<!-- עמוד 5: קריאת גדולי ההוראה (עמוד כהה) -->
+<section class="page dark">
   <div class="bsd">בס"ד</div>
-  <div class="run"><span class="t">חיסכון והשקעות למהדרין ללא צורך בהיתר עיסקא</span><img src="../../logo.svg" alt=""></div>
   <div class="body">
-    <div class="sec-head"><div class="sec-num">ג</div><div>
-      <h2>קריאת גדולי ההוראה שליט"א</h2>
-      <div class="orn"><i></i><svg><use href="#diamond"/></svg><i></i></div>
-    </div></div>
-    <p class="lead">גדולי ההוראה המודעים לצורך של ציבור גדול במסלולי השקעה מנייתיים לכתחילה, קוראים לכל מי שמעוניין במסלול כזה להשתתף בהרשמה, בכדי שהחברות יכירו בביקוש הרב למסלול שיהיה כשר למהדרין, ללא עיקולי ופשורי, ללא הסתמכות על התירים, מסלול שיהיה בגדר 'לכתחילה'.</p>
+    <div class="h"><h2>קריאת גדולי ההוראה<br>שליט"א</h2></div>
+    <p>גדולי ההוראה המודעים לצורך של ציבור גדול במסלולי השקעה מנייתיים לכתחילה, קוראים לכל מי שמעוניין במסלול כזה להשתתף בהרשמה, בכדי שהחברות יכירו בביקוש הרב למסלול שיהיה כשר למהדרין, ללא עיקולי ופשורי, ללא הסתמכות על התירים, מסלול שיהיה בגדר 'לכתחילה'.</p>
     <p>ואנו פונים בקריאה נרגשת לכל המעוניינים בהשקעה במדדי שוק ההון, הן לאלו שנמנעו עד היום מהשקעה בהם בשל היעדר כשרות ברמה גבוהה ומספקת, והן לאלו שנהגו היתר עד היום בלית ברירה:</p>
-
-    <div class="cta"><p class="big">היענו לקריאת גדולי ההוראה -<br>הירשמו, <em>והשפיעו לדורות!</em></p></div>
-
+    <div class="cta">
+      <span class="a">היענו לקריאת גדולי ההוראה -</span>
+      <span class="b">הירשמו,<br>והשפיעו לדורות!</span>
+      <div class="rule"></div>
+    </div>
     <p class="emph">וכפי שכתבו גדולי ההוראה יש בכך זיכוי הרבים, וקידוש השם.</p>
     <p>יש בכך זיכוי הרבים להקים מסלול שיהיה כשר בתכלית ההידור, ויש בכך קידוש ה' וריבוי כבוד שמים להראות כי רבים הם בני התורה ויראי ה' המדקדקים על כשרות ממונם שיהיה ללא חששות ומהודר בתכלית.</p>
 
-    <div class="reg">
-      <div>
-        <h3>דרכי ההרשמה</h3>
-        <p class="sub">ההרשמה קלה ומהירה, אינה דורשת הכנות כלשהן, ואינה מחייבת.</p>
-        <ul>
-          <li><svg><use href="#i-phone"/></svg><span>בקו המידע וההרשמה הטלפונית: <span class="ltr">03-306-5323</span></span></li>
-          <li><img class="np" src="img/nedarim-plus.png" alt=""><span>בנדרים פלוס: קופת <b>"השקעה לכתחילה"</b></span></li>
-          <li><svg><use href="#i-mail"/></svg><span>במייל: שילחו מייל ל: <span class="ltr">a033065323@gmail.com</span> וכתבו בשורת הנושא: <b>"הצטרפות"</b></span></li>
-          <li><svg><use href="#i-web"/></svg><span>באתר <b>"השקעה לכתחילה"</b></span></li>
-          <li><svg><use href="#i-form"/></svg><span>בטופס ידני: אצל הרבנים המחתימים בכוללים</span></li>
-        </ul>
-      </div>
-    </div>
-
-    <p class="feat-title">המתווה בקצרה</p>
-    <div class="features">
-      <div class="feature"><svg><use href="#i-chart"/></svg><div><b>מחקי מדדים מובילים</b><span>כגון <span dir="ltr">S&amp;P 500</span>, מדד עולמי וכדו'</span></div></div>
-      <div class="feature"><svg><use href="#i-bank"/></svg><div><b>ללא פיקדונות בבנקים וללא הלואה</b><span>בריבית לחברות</span></div></div>
-      <div class="feature"><svg><use href="#i-globe"/></svg><div><b>אג"ח ממשלות בלבד</b><span>ובהעדפה לאג"ח של ממשלות זרות</span></div></div>
-      <div class="feature"><svg><use href="#i-shield"/></svg><div><b>מתווה "גלאט הון"</b><span>ללא צורך בהיתר עיסקא</span></div></div>
-    </div>
-    <p class="feat-note">* ע"פ התכנית. ראו פירוט בשאלות ותשובות.</p>
   </div>
-  <div class="foot"><span class="pn">5</span></div>
+  <div class="ways5">
+      <h3>דרכי ההרשמה</h3>
+      <p class="s">ההרשמה קלה ומהירה, אינה דורשת הכנות כלשהן, ואינה מחייבת.</p>
+      <ol>
+        <li><span class="n">1</span><span><b>בטלפון:</b> בקו המידע וההרשמה <span class="ltr">03-306-5323</span></span></li>
+        <li><span class="n">2</span><span><b>בנדרים פלוס:</b> קופת "השקעה לכתחילה"</span></li>
+        <li><span class="n">3</span><span><b>במייל:</b> שילחו מייל ל: <span class="ltr">a033065323@gmail.com</span> וכתבו בשורת הנושא: "הצטרפות"</span></li>
+        <li><span class="n">4</span><span><b>באתר:</b> "השקעה לכתחילה"</span></li>
+        <li><span class="n">5</span><span><b>בטופס ידני:</b> אצל הרבנים המחתימים בכוללים</span></li>
+      </ol>
+    </div>
 </section>
 
-<!-- ================= עמוד 6: שאלות ותשובות (א) ================= -->
+<!-- עמוד 6: שו"ת -->
 <section class="page">
-  <div class="frame"></div>
   <div class="bsd">בס"ד</div>
-  <div class="run"><span class="t">חיסכון והשקעות למהדרין ללא צורך בהיתר עיסקא</span><img src="../../logo.svg" alt=""></div>
   <div class="body">
     <div class="qa">
-      <div class="qa-intro"><div class="sec-head"><div class="sec-num">ד</div><div>
-        <h2>שאלות ותשובות</h2>
-        <div class="orn"><i></i><svg><use href="#diamond"/></svg><i></i></div>
-      </div></div></div>
-
-      <div class="q"><h3><span class="n">1</span>באיזה מדד יושקעו נכסי המסלולים?</h3>
-        <p>ע"פ התכנית המסלולים שיוקמו יחקו מדדים מובילים, כגון <span dir="ltr">S&amp;P 500</span>, מדד עולמי וכדו'.</p>
-        <p>ככל שמספר הנרשמים יהיה גדול יותר, נוכל להכשיר מגוון רחב יותר של מסלולים בעז"ה.</p></div>
-
-      <div class="q"><h3><span class="n">2</span>תחת איזו כשרות יהיו מסלולים אלו?</h3>
-        <p>ע"פ התוכנית מסלולים אלו יקבלו את הכשרות המהודרת של "גלאט הון".</p></div>
-
-      <div class="q"><h3><span class="n">3</span>מדוע עד עתה הכשרת המסלולים מחקי המדדים צריכה להתבסס על היתר עיסקא?</h3>
-        <p>דרך ההשקעה במדדי חו"ל אינה על ידי קניית מניות אלא על ידי "נגזרים" המחקים את הפעילות של המניות וחוסכים את הצורך בהחזקת המניות עצמם (אופן פעולה זה נהוג בכל המסלולים בארץ ישראל, גם אלו שאינם כשרים, וזאת מחמת משיקולים פיננסיים). בדרך השקעה זו נותר בקרן כסף מזומן רב והחברה המנהלת מלווה אותו בריבית על ידי איגרות חוב ופיקדונות בנקאיים, לטובת העמיתים.</p>
-        <p>יש להדגיש כי חברת הפנסיה אינה לווה את כספי העמיתים, אלא מנהלת אותם כ'שומר-שכר' (ורווחיה מגיעים מגביית "דמי ניהול" בלבד), כך שהצורך בהת"ע אינו כלפי חברת הפנסיה, אלא עם החברות הלוות מקרן הפנסיה את כספי העמיתים.</p></div>
-
-      <div class="q"><h3><span class="n">4</span>מה הם המסלולים המהודרים ביותר שיש כיום?</h3>
-        <p>כיום, המסלולים המהודרים ביותר הם 'מסלולי הלכה' שבכשרות 'גלאט הון' (בכל סוגי קופות הגמל של חברת הראל וחברת מיטב, למעט 'חיסכון לכל ילד מסלול הלכה' של חברת מיטב), מסלולים אלו אינם מחזיקים במניות, אג"ח של חברות, ופקדונות בנקאיים נושאי ריבית. אלא רק בנגזרים ואג"ח ממשלתי בארץ ובחו"ל, ולדעת הרבה רבנים מסלולים אלו אינם זקוקים להת"ע.</p>
-        <p>אך מסלולים אלו מוגדרים כ"סיכון בינוני" וחשופים לרווחי מניות בכ-50%, ותשואותיהם נמוכות אפי' מממוצע המסלולים בסיכון בינוני (למעט 'חיסכון לכל ילד מסלול הלכה' של חברת הראל שהוא בחשיפה של 75% לרווחי מניות).</p>
-        <p>שאר המסלולים שבכשרות 'גלאט הון' מחזיקים גם אג"ח ופיקדונות בנקאיים נושאי ריבית על פי "היתר עיסקא פרטי" (ושאר ההכשרים סומכים גם על הת"ע כללי).</p></div>
-
-      <div class="q"><h3><span class="n">5</span>כיצד ניתן להגיע לרווחים ללא חששות ריבית ושאר איסורים?</h3>
-        <p>ע"י החזקת נגזרים מתייתר הצורך לקנות מניות, כך שאין שאלת שותפות בחברות העוברות באיסורי תורה.</p>
-        <p>ובכסף המזומן ניתן לרכוש אג"ח ממשלות שאין בהם חשש ריבית, ובהעדפה לאג"ח של ממשלות זרות, בכדי שהמסלול יהיה מהודר גם לדעות המצריכים הת"ע במדינת ישראל.</p></div>
+      <div class="qa-top"><div class="h"><h2>שאלות ותשובות</h2></div></div>
+<div class="q"><span class="qn">1</span><div>
+<h3>באיזה מדד יושקעו נכסי המסלולים?</h3><p>ע"פ התכנית המסלולים שיוקמו יחקו מדדים מובילים, כגון <span dir="ltr">S&amp;P 500</span>, מדד עולמי וכדו'.</p><p>ככל שמספר הנרשמים יהיה גדול יותר, נוכל להכשיר מגוון רחב יותר של מסלולים בעז"ה.</p></div></div>
+<div class="q"><span class="qn">2</span><div>
+<h3>תחת איזו כשרות יהיו מסלולים אלו?</h3><p>ע"פ התוכנית מסלולים אלו יקבלו את הכשרות המהודרת של "גלאט הון".</p></div></div>
+<div class="q"><span class="qn">3</span><div>
+<h3>מדוע עד עתה הכשרת המסלולים מחקי המדדים צריכה להתבסס על היתר עיסקא?</h3><p>דרך ההשקעה במדדי חו"ל אינה על ידי קניית מניות אלא על ידי "נגזרים" המחקים את הפעילות של המניות וחוסכים את הצורך בהחזקת המניות עצמם (אופן פעולה זה נהוג בכל המסלולים בארץ ישראל, גם אלו שאינם כשרים, וזאת מחמת משיקולים פיננסיים). בדרך השקעה זו נותר בקרן כסף מזומן רב והחברה המנהלת מלווה אותו בריבית על ידי איגרות חוב ופיקדונות בנקאיים, לטובת העמיתים.</p><p>יש להדגיש כי חברת הפנסיה אינה לווה את כספי העמיתים, אלא מנהלת אותם כ'שומר-שכר' (ורווחיה מגיעים מגביית "דמי ניהול" בלבד), כך שהצורך בהת"ע אינו כלפי חברת הפנסיה, אלא עם החברות הלוות מקרן הפנסיה את כספי העמיתים.</p></div></div>
+<div class="q"><span class="qn">4</span><div>
+<h3>מה הם המסלולים המהודרים ביותר שיש כיום?</h3><p>כיום, המסלולים המהודרים ביותר הם 'מסלולי הלכה' שבכשרות 'גלאט הון' (בכל סוגי קופות הגמל של חברת הראל וחברת מיטב, למעט 'חיסכון לכל ילד מסלול הלכה' של חברת מיטב), מסלולים אלו אינם מחזיקים במניות, אג"ח של חברות, ופקדונות בנקאיים נושאי ריבית. אלא רק בנגזרים ואג"ח ממשלתי בארץ ובחו"ל, ולדעת הרבה רבנים מסלולים אלו אינם זקוקים להת"ע.</p><p>אך מסלולים אלו מוגדרים כ"סיכון בינוני" וחשופים לרווחי מניות בכ-50%, ותשואותיהם נמוכות אפי' מממוצע המסלולים בסיכון בינוני (למעט 'חיסכון לכל ילד מסלול הלכה' של חברת הראל שהוא בחשיפה של 75% לרווחי מניות).</p><p>שאר המסלולים שבכשרות 'גלאט הון' מחזיקים גם אג"ח ופיקדונות בנקאיים נושאי ריבית על פי "היתר עיסקא פרטי" (ושאר ההכשרים סומכים גם על הת"ע כללי).</p></div></div>
+<div class="q"><span class="qn">5</span><div>
+<h3>כיצד ניתן להגיע לרווחים ללא חששות ריבית ושאר איסורים?</h3><p>ע"י החזקת נגזרים מתייתר הצורך לקנות מניות, כך שאין שאלת שותפות בחברות העוברות באיסורי תורה.</p><p>ובכסף המזומן ניתן לרכוש אג"ח ממשלות שאין בהם חשש ריבית, ובהעדפה לאג"ח של ממשלות זרות, בכדי שהמסלול יהיה מהודר גם לדעות המצריכים הת"ע במדינת ישראל.</p></div></div>
     </div>
   </div>
-  <div class="foot"><span class="pn">6</span></div>
+  <div class="folio"><b>6</b><i></i><span>שאלות ותשובות</span></div>
 </section>
 
-<!-- ================= עמוד 7: שאלות ותשובות (ב) ================= -->
+<!-- עמוד 7: שו"ת (המשך) -->
 <section class="page">
-  <div class="frame"></div>
   <div class="bsd">בס"ד</div>
-  <div class="run"><span class="t">חיסכון והשקעות למהדרין ללא צורך בהיתר עיסקא</span><img src="../../logo.svg" alt=""></div>
   <div class="body">
     <div class="qa">
-      <div class="q"><h3><span class="n">6</span>האם יהיו הידורים נוספים?</h3>
-        <p>תקוותינו שנצליח להביא גם הידורים נוספים שלא היו בנמצא עד היום, כגון העדפת נגזרים מסוג 'חוזים עתידיים' על פני 'אופציות', ועוד הידורים בכדי לצאת ידי כל הדעות והשיטות, וכפי שיתאפשר.</p>
-        <p>כמובן שריבוי הנרשמים הוא שיועיל לשכנע את החברות להוסיף עוד הידורים.</p></div>
-
-      <div class="q"><h3><span class="n">7</span>האם דרך השקעה זו הינה בטוחה?</h3>
-        <p>ככלל, מסלולים מחקי מדדים הם מסלולים ב"סיכון גבוה" (ראה מסגרת), אך דרישות הכשרות אינם פוגעות בבטיחות כספי ההשקעה. וכך גם החזקת אג"ח ממשלות זרות אינה משנה את רמת החשיפה למט"ח.</p></div>
-
-      <div class="q"><h3><span class="n">8</span>ומה בנוגע לנידון של הבטחת תשואה?</h3>
-        <p>נידון זה שהתעורר בארבעת השנים האחרונות קיים רק ב"קרן פנסיה מקיפה". אמנם מאחר ובקרן המקיפה יש הלוואות בריבית למדינת ישראל ומעוד טעמים טכניים והלכתיים, אנו פועלים להכשיר עבור כספי הפנסיה בעיקר "קרן פנסיה כללית" שבה נידון זה אינו קיים.</p></div>
-
-      <div class="q"><h3><span class="n">9</span>האם תתאפשר גם השקעה בקרנות סל וקרנות נאמנות דרך חשבון מסחר עצמאי?</h3>
-        <p>כיום אין אף קרן סל או נאמנות שאינה מסתמכת על היתר עסקה. אנו מקווים לפעול גם בעניין זה ולהביא בשורה של קרנות סל וקרנות נאמנות המנוהלות במתווה זה, ואינן מלוות לחברות בריבית.</p></div>
-
-      <div class="q"><h3><span class="n">10</span>בנטילת הלוואת משכנתה אני מסתמך על הת"ע - האם יש לי עניין להדר בקרן הפנסיה שתהיה ללא צורך הת"ע?</h3>
-        <p>בהחלט כן. דעת גדולי ההוראה שככל וישנה אפשרות שבה אין צורך להסתמך על הת"ע - מן הראוי להדר בזה.</p>
-        <p>ולגופה של שאלה - הנידונים אינם חופפים, ובהת"ע בקרנות הפנסיה ישנם נידונים שאינם קיימים בנטילת הלוואת משכנתה (הן בהת"ע של האגחי"ם, והן בהת"ע של הפקדונות הבנקאיים).</p></div>
-
-      <div class="q"><h3><span class="n">11</span>אינני מעוניין להשקיע במדדים, אך אני רואה בחיוב את הפעילות, האם כדאי להצטרף לעצומה?</h3>
-        <p>תוכל לסייע לנו בהחתמת אלו המעוניינים בהשקעות אלו, אך העצומה מיועדת רק למעוניינים לנייד את כספי הפנסיה או הגמל שברשותם למסלולים אלו כאשר יוקמו.</p></div>
-
-      <div class="box help-box"><h4>מעוניין להחתים ולעזור במלאכת הקודש?</h4>
+<div class="q"><span class="qn">6</span><div>
+<h3>האם יהיו הידורים נוספים?</h3><p>תקוותינו שנצליח להביא גם הידורים נוספים שלא היו בנמצא עד היום, כגון העדפת נגזרים מסוג 'חוזים עתידיים' על פני 'אופציות', ועוד הידורים בכדי לצאת ידי כל הדעות והשיטות, וכפי שיתאפשר.</p><p>כמובן שריבוי הנרשמים הוא שיועיל לשכנע את החברות להוסיף עוד הידורים.</p></div></div>
+<div class="q"><span class="qn">7</span><div>
+<h3>האם דרך השקעה זו הינה בטוחה?</h3><p>ככלל, מסלולים מחקי מדדים הם מסלולים ב"סיכון גבוה" (ראה מסגרת), אך דרישות הכשרות אינם פוגעות בבטיחות כספי ההשקעה. וכך גם החזקת אג"ח ממשלות זרות אינה משנה את רמת החשיפה למט"ח.</p></div></div>
+<div class="q"><span class="qn">8</span><div>
+<h3>ומה בנוגע לנידון של הבטחת תשואה?</h3><p>נידון זה שהתעורר בארבעת השנים האחרונות קיים רק ב"קרן פנסיה מקיפה". אמנם מאחר ובקרן המקיפה יש הלוואות בריבית למדינת ישראל ומעוד טעמים טכניים והלכתיים, אנו פועלים להכשיר עבור כספי הפנסיה בעיקר "קרן פנסיה כללית" שבה נידון זה אינו קיים.</p></div></div>
+<div class="q"><span class="qn">9</span><div>
+<h3>האם תתאפשר גם השקעה בקרנות סל וקרנות נאמנות דרך חשבון מסחר עצמאי?</h3><p>כיום אין אף קרן סל או נאמנות שאינה מסתמכת על היתר עסקה. אנו מקווים לפעול גם בעניין זה ולהביא בשורה של קרנות סל וקרנות נאמנות המנוהלות במתווה זה, ואינן מלוות לחברות בריבית.</p></div></div>
+<div class="q"><span class="qn">10</span><div>
+<h3>בנטילת הלוואת משכנתה אני מסתמך על הת"ע - האם יש לי עניין להדר בקרן הפנסיה שתהיה ללא צורך הת"ע?</h3><p>בהחלט כן. דעת גדולי ההוראה שככל וישנה אפשרות שבה אין צורך להסתמך על הת"ע - מן הראוי להדר בזה.</p><p>ולגופה של שאלה - הנידונים אינם חופפים, ובהת"ע בקרנות הפנסיה ישנם נידונים שאינם קיימים בנטילת הלוואת משכנתה (הן בהת"ע של האגחי"ם, והן בהת"ע של הפקדונות הבנקאיים).</p></div></div>
+<div class="q"><span class="qn">11</span><div>
+<h3>אינני מעוניין להשקיע במדדים, אך אני רואה בחיוב את הפעילות, האם כדאי להצטרף לעצומה?</h3><p>תוכל לסייע לנו בהחתמת אלו המעוניינים בהשקעות אלו, אך העצומה מיועדת רק למעוניינים לנייד את כספי הפנסיה או הגמל שברשותם למסלולים אלו כאשר יוקמו.</p></div></div>
+      <div class="helpbox"><h4>מעוניין להחתים ולעזור<br>במלאכת הקודש?</h4>
         <p>פנה אלינו באחד מאמצעי הקשר המופיעים מטה, ואנו ניצור עמכם קשר ונשלח אליכם חומרי הסברה, טפסים, ומודעות לתלייה.</p>
-        <ul class="hb-contact">
-          <li><svg><use href="#i-phone"/></svg><span>קו מידע: <span class="ltr">03-306-5323</span> (ניתן להשאיר הודעות בשלוחה 8)</span></li>
-          <li><svg><use href="#i-mail"/></svg><span>אימייל: <span class="ltr">a033065323@gmail.com</span></span></li>
-        </ul></div>
+        <p class="c">קו מידע: <span class="ltr">03-306-5323</span> (שלוחה 8 להשארת הודעה)<br>אימייל: <span class="ltr">a033065323@gmail.com</span></p></div>
     </div>
   </div>
-  <div class="foot"><span class="pn">7</span></div>
+  <div class="folio"><b>7</b><i></i><span>שאלות ותשובות</span></div>
 </section>
 
-<!-- ================= עמוד 8: כריכה אחורית ================= -->
-<section class="page back">
-  <div class="grid"></div>
-  <div class="frame"></div>
+<!-- עמוד 8: כריכה אחורית -->
+<section class="page dark back">
   <div class="bsd">בס"ד</div>
-  <div class="body">
-    <div class="reg-head">
-      <h2>דרכי ההרשמה</h2>
-      <div class="orn"><i></i><svg><use href="#diamond"/></svg><i></i></div>
-      <p>ההרשמה קלה ומהירה, אינה דורשת הכנות כלשהן, ואינה מחייבת.</p>
-    </div>
-    <div class="phone-big">
-      <span class="lbl">בטלפון - קו מידע והרשמה</span>
+  <div class="body" style="bottom:56mm">
+    <div class="h"><h2>דרכי ההרשמה</h2></div>
+    <p class="sub">ההרשמה קלה ומהירה, אינה דורשת הכנות כלשהן, ואינה מחייבת.</p>
+    <div class="phone">
+      <small>בטלפון - קו מידע והרשמה</small>
       <span class="num">03-306-5323</span>
       <span class="ext">ניתן להשאיר הודעות בשלוחה 8</span>
     </div>
-    <div class="ways">
-      <div class="way"><div class="ic img"><img src="img/nedarim-plus.png" alt="נדרים פלוס"></div><div><b>בנדרים פלוס</b><span>קופת "השקעה לכתחילה"</span></div></div>
-      <div class="way"><div class="ic"><svg><use href="#i-mail"/></svg></div><div><b>במייל</b><span>שילחו מייל ל: <span class="ltr">a033065323@gmail.com</span><br>וכתבו בשורת הנושא: "הצטרפות"</span></div></div>
-      <div class="way"><div class="ic"><svg><use href="#i-web"/></svg></div><div><b>באתר</b><span>"השקעה לכתחילה"</span></div></div>
-      <div class="way"><div class="ic"><svg><use href="#i-form"/></svg></div><div><b>בטופס ידני</b><span>אצל הרבנים המחתימים בכוללים</span></div></div>
+    <div class="ways4">
+      <div><img src="img/nedarim-plus.png" alt="נדרים פלוס"><b>בנדרים פלוס</b><span class="d">קופת "השקעה לכתחילה"</span></div>
+      <div><b>במייל</b><span class="d">שילחו מייל ל: <span class="ltr">a033065323@gmail.com</span><br>וכתבו בשורת הנושא: "הצטרפות"</span></div>
+      <div><b>באתר</b><span class="d">"השקעה לכתחילה"</span></div>
+      <div><b>בטופס ידני</b><span class="d">אצל הרבנים המחתימים בכוללים</span></div>
     </div>
   </div>
-  <div class="brand"><div class="card"><img src="../../logo.svg" alt="השקעה לכתחילה"></div></div>
-  <p class="legal">מדובר ברישום בלבד, הרישום אינו מחייב, ואין לראות בדברים המלצה, שיווק, או ייעוץ השקעות, או תחליף לשיקול דעת עצמאי.</p>
+  <div class="strip">
+    <img src="../../logo.svg" alt="השקעה לכתחילה">
+    <p>מדובר ברישום בלבד, הרישום אינו מחייב, ואין לראות בדברים המלצה, שיווק, או ייעוץ השקעות, או תחליף לשיקול דעת עצמאי.</p>
+  </div>
 </section>
 
 </body>
