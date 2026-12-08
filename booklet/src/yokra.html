@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>השקעה לכתחילה - חוברת מידע (מהדורה מהודרת)</title>
-<!-- גרסה מהודרת של החוברת. נבנית יחד עם הגרסה הרגילה: node booklet/build.js -->
+<!-- גרסה מהודרת של החוברת. נבנית יחד עם הגרסה הרגילה: node booklet/build.js
+     עם class="home" על body (build.js מוסיף) - אותה גרסה ברקע בהיר, להדפסה ביתית/משרדית -->
 <style>
 @font-face{font-family:FRL;src:url(fonts/frl-hebrew-400.woff2) format("woff2");font-weight:400;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
 @font-face{font-family:FRL;src:url(fonts/frl-latin-400.woff2) format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
@@ -157,6 +158,40 @@ span[dir=ltr]{unicode-bidi:isolate;white-space:nowrap}
 .back .end{position:absolute;left:24mm;right:24mm;bottom:24mm;text-align:center}
 .back .end img{width:70mm;display:block;margin:0 auto 5mm}
 .back .end p{font:400 8.4pt/1.6 FRL,serif;color:#9aa3b8;text-align:center;margin:0 auto;max-width:150mm}
+
+/* ---------- גרסה להדפסה ביתית: בלי שטחי כחול מלאים ---------- */
+.home .dark{background:var(--paper);color:var(--ink)}
+.home .dark p{color:var(--ink)}
+.home .dark .bsd{color:var(--ink)}
+.home .dark .h h2{color:var(--navy)}
+.home .dark .folio{color:var(--gold)}
+.home .dark .folio i{background:var(--gold)}
+.home .lg{content:url(../../logo.svg)}
+.home .cover .ttl .a,.home .cover .ttl .c{color:var(--gold)}
+.home .cover .ttl .b{color:var(--navy)}
+.home .cover .ttl .rule{background:var(--gold)}
+.home .cover .ttl p{color:var(--muted)}
+.home .cover .auth small{color:var(--gold)}
+.home .cover .auth strong{color:var(--navy)}
+.home .cover .foot{border-top-color:var(--gold)}
+.home .cover .foot .t{color:var(--navy)}
+.home .cover .foot .f{color:var(--gold)}
+.home .cover .foot .ph{color:var(--navy)}
+.home .cover .foot .ph-l{color:var(--muted)}
+.home .cta .a{color:var(--gold)}
+.home .cta .b{color:var(--navy)}
+.home .call .emph{color:var(--navy)}
+.home .reg h3{color:var(--gold)}
+.home .reg .s{color:var(--muted)}
+.home .reg td{border-color:var(--gold-l);color:var(--ink)}
+.home .reg td.k{color:var(--navy)}
+.home .back .sub,.home .phone .ext{color:var(--muted)}
+.home .phone small{color:var(--gold)}
+.home .phone .num{color:var(--navy)}
+.home .ways4,.home .ways4>div{border-color:var(--gold-l)}
+.home .ways4 b{color:var(--navy)}
+.home .ways4 .d{color:var(--ink)}
+.home .back .end p{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -164,7 +199,7 @@ span[dir=ltr]{unicode-bidi:isolate;white-space:nowrap}
 <!-- עמוד 1: שער -->
 <section class="page dark framed cover">
   <div class="bsd">בס"ד</div>
-  <img class="logo" src="img/logo-ivory.svg" alt="השקעה לכתחילה">
+  <img class="logo lg" src="img/logo-ivory.svg" alt="השקעה לכתחילה">
   <div class="orn w top"><i></i><b></b><i></i></div>
   <div class="ttl">
     <span class="a">מסלולי פנסיה וגמל</span>
@@ -324,7 +359,7 @@ span[dir=ltr]{unicode-bidi:isolate;white-space:nowrap}
     </div>
   </div>
   <div class="end">
-    <img src="img/logo-ivory.svg" alt="השקעה לכתחילה">
+    <img class="lg" src="img/logo-ivory.svg" alt="השקעה לכתחילה">
     <p>מדובר ברישום בלבד, הרישום אינו מחייב, ואין לראות בדברים המלצה, שיווק, או ייעוץ השקעות, או תחליף לשיקול דעת עצמאי.</p>
   </div>
 </section>

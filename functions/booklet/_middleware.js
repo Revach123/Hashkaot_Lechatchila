@@ -2,11 +2,13 @@
 //   /booklet/hoveret.pdf             - צפייה
 //   /booklet/hoveret.pdf?download=1  - הורדה (כפתור "הורדת החוברת" בדף הניהול)
 //   /booklet/hoveret-yokra.pdf       - הגרסה המהודרת (אותו דבר)
+//   /booklet/hoveret-yokra-bayit.pdf - המהודרת ברקע בהיר, להדפסה ביתית
 import { adminAuth } from "../api/admin/_auth.js";
 
 const FILE_NAMES = {
   "hoveret.pdf": ["hoveret-lehathila.pdf", "השקעה לכתחילה - חוברת מידע.pdf"],
   "hoveret-yokra.pdf": ["hoveret-lehathila-yokra.pdf", "השקעה לכתחילה - חוברת מידע (מהדורה מהודרת).pdf"],
+  "hoveret-yokra-bayit.pdf": ["hoveret-lehathila-yokra-bayit.pdf", "השקעה לכתחילה - חוברת מידע (מהודרת, להדפסה ביתית).pdf"],
 };
 
 export async function onRequest(context) {
