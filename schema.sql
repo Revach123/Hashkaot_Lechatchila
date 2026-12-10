@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS booklet_notes (
   progress TEXT,                 -- JSON: שלב העבודה ורשימת הסעיפים
   version_no INTEGER,            -- מספר הגרסה (רץ)
   version_name TEXT,             -- שם הגרסה (ניתן לשינוי)
-  notify_email TEXT              -- לאן לשלוח מייל "גרסה חדשה מוכנה"
+  notify_email TEXT, mail_log TEXT              -- לאן לשלוח מייל "גרסה חדשה מוכנה"
 );
 CREATE TABLE IF NOT EXISTS booklet_files (
   id INTEGER PRIMARY KEY AUTOINCREMENT, note_id INTEGER NOT NULL, kind TEXT NOT NULL,  -- image / result
@@ -77,3 +77,7 @@ CREATE TABLE IF NOT EXISTS booklet_files (
 );
 CREATE TABLE IF NOT EXISTS booklet_file_chunks (file_id INTEGER NOT NULL, seq INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (file_id, seq));
 CREATE INDEX IF NOT EXISTS idx_booklet_files_note ON booklet_files(note_id, kind);
+CREATE TABLE IF NOT EXISTS booklet_suggestions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, review_ref TEXT, kind TEXT, target TEXT, page INTEGER,
+  quote TEXT, proposal TEXT, reason TEXT, status TEXT NOT NULL, decided_by TEXT, decided_at TEXT, comment TEXT, note_id INTEGER);
+CREATE TABLE IF NOT EXISTS booklet_kv (k TEXT PRIMARY KEY, v TEXT);

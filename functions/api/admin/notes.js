@@ -7,9 +7,13 @@
 //   POST ?action=discard&id=N   - ביטול הטיוטה (כנ"ל)
 //   POST ?action=retry&id=N     - שליחה חוזרת לסוכן
 //   POST ?action=rename&id=N {name} - שינוי שם הגרסה
+//   POST ?action=suggest&sid=S {decision: accept|reject|undo, comment} - החלטה על הצעת סוכן
+//   POST ?action=suggest_send {notify_email} - שליחת כל ההצעות שהתקבלו לסוכן, כהערה אחת
+//   POST ?action=email&id=N {to}  - שליחת הגרסה במייל (שוב), עם ה-PDF
+//   POST ?action=review_request - בקשה לסבב בדיקת ניסוח ודקדוק בבדיקה הבאה של הסוכן
 import { json, getDb } from "../_lib.js";
 import { adminAuth, nowIso } from "./_auth.js";
-import { ensureNoteTables, saveFile, readFile, filesOf, dispatchNote, gh, agentConfigured, agentMode, canUseGithub, TARGETS, DEFAULT_NOTIFY } from "../_notes.js";
+import { ensureNoteTables, saveFile, readFile, filesOf, dispatchNote, gh, agentConfigured, agentMode, canUseGithub, TARGETS, DEFAULT_NOTIFY, SUGGESTION_KINDS, kvGet, kvSet, notifyReady } from "../_notes.js";
 
 const NO_STORE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 const MAX_IMAGES = 12, MAX_IMAGE = 4 * 1024 * 1024, MAX_TEXT = 20000;
@@ -53,11 +57,55 @@ export async function onRequest({ request, env }) {
       const ids = [...new Set([...results.map((n) => n.id), ...vers.map((v) => v.id)])];
       const files = await filesOf(env, ids);
       for (const n of [...results, ...vers]) n.files = files.filter((f) => f.note_id === n.id);
-      return json({ ok: true, notes: results, versions: vers, configured: agentConfigured(env), mode: agentMode(env), instant_publish: canUseGithub(env), default_notify: DEFAULT_NOTIFY, targets: TARGETS, user: auth.user }, 200, NO_STORE);
+      const suggestions = (await db.prepare(`SELECT * FROM booklet_suggestions ORDER BY id DESC LIMIT 200`).all()).results;
+      const review = { last_at: await kvGet(env, "last_review_at"), requested: await kvGet(env, "review_requested") };
+      return json({ ok: true, notes: results, versions: vers, suggestions, review, kinds: SUGGESTION_KINDS, configured: agentConfigured(env), mode: agentMode(env), instant_publish: canUseGithub(env), default_notify: DEFAULT_NOTIFY, targets: TARGETS, user: auth.user }, 200, NO_STORE);
     }
 
     if (request.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405, NO_STORE);
     const action = url.searchParams.get("action");
+
+    // ---------- הצעות הסוכן ----------
+    if (action === "suggest") {
+      // קבלה / דחייה / ביטול ההחלטה, עם הסבר לא חובה
+      const sid = Number(url.searchParams.get("sid"));
+      const b = await request.json().catch(() => ({}));
+      const s = Number.isInteger(sid) && sid > 0 ? await db.prepare(`SELECT * FROM booklet_suggestions WHERE id = ?`).bind(sid).first() : null;
+      if (!s) return json({ ok: false, error: "not_found" }, 404, NO_STORE);
+      if (s.status === "sent") return json({ ok: false, error: "already_sent" }, 400, NO_STORE);
+      const decision = { accept: "accepted", reject: "rejected", undo: "open" }[b.decision];
+      if (!decision) return json({ ok: false, error: "bad_decision" }, 400, NO_STORE);
+      const comment = String(b.comment || "").trim().slice(0, 1500) || null;
+      await db.prepare(`UPDATE booklet_suggestions SET status = ?, decided_by = ?, decided_at = ?, comment = ? WHERE id = ?`)
+        .bind(decision, decision === "open" ? null : auth.user, decision === "open" ? null : nowIso(), decision === "open" ? null : comment, sid).run();
+      return json({ ok: true }, 200, NO_STORE);
+    }
+    if (action === "suggest_send") {
+      // כל ההצעות שהתקבלו -> הערה אחת לסוכן
+      const b = await request.json().catch(() => ({}));
+      const notify = String(b.notify_email || "").trim().toLowerCase().slice(0, 120);
+      if (notify && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(notify)) return json({ ok: false, error: "bad_email" }, 400, NO_STORE);
+      const acc = (await db.prepare(`SELECT * FROM booklet_suggestions WHERE status = 'accepted' ORDER BY id`).all()).results;
+      if (!acc.length) return json({ ok: false, error: "nothing_accepted" }, 400, NO_STORE);
+      const text = "הצעות הסוכן שהתקבלו - לבצע כפי שהן (ובהתאם להסבר המאשר, אם יש):\n\n" + acc.map((s) =>
+        `ס-${s.id} · ${SUGGESTION_KINDS[s.kind] || ""}${s.page ? ` · עמוד ${s.page}` : ""}\n` +
+        (s.quote ? `במקום: "${s.quote}"\nלכתוב: "${s.proposal}"` : `רעיון: ${s.proposal}`) +
+        (s.comment ? `\nהסבר המאשר (${s.decided_by || ""}): ${s.comment}` : "")).join("\n\n");
+      // ממשיך את הטיוטה הפתוחה האחרונה, אם יש - כך שהכול מצטבר לגרסה אחת
+      const open = await db.prepare(`SELECT id FROM booklet_notes WHERE status IN ('ready','queued','working','received') ORDER BY id DESC LIMIT 1`).first();
+      const res = await db.prepare(`INSERT INTO booklet_notes (created_at, created_by, text, target, base_id, status, updated_at, notify_email) VALUES (?,?,?,?,?,?,?,?)`)
+        .bind(nowIso(), auth.user, text.slice(0, MAX_TEXT), "all", open ? open.id : null, "received", nowIso(), notify || null).run();
+      const noteId = res.meta.last_row_id;
+      await db.prepare(`UPDATE booklet_suggestions SET status = 'sent', note_id = ? WHERE status = 'accepted' AND id IN (${acc.map(() => "?").join(",")})`)
+        .bind(noteId, ...acc.map((s) => s.id)).run();
+      const d = await dispatchNote(env, noteId);
+      if (d.ok) await db.prepare(`UPDATE booklet_notes SET status = 'queued', updated_at = ? WHERE id = ?`).bind(nowIso(), noteId).run();
+      return json({ ok: true, id: noteId, count: acc.length, sent: !!d.ok }, 200, NO_STORE);
+    }
+    if (action === "review_request") {
+      await kvSet(env, "review_requested", auth.user);
+      return json({ ok: true }, 200, NO_STORE);
+    }
 
     // ---------- פעולות על טיוטה ----------
     if (action) {
@@ -75,6 +123,15 @@ export async function onRequest({ request, env }) {
         if (!name) return json({ ok: false, error: "empty_name" }, 400, NO_STORE);
         await db.prepare(`UPDATE booklet_notes SET version_name = ?, updated_at = ? WHERE id = ?`).bind(name, nowIso(), id).run();
         return json({ ok: true, name }, 200, NO_STORE);
+      }
+      if (action === "email") {
+        // שליחה (חוזרת) של הגרסה במייל, עם קובצי ה-PDF
+        const b = await request.json().catch(() => ({}));
+        const to = String(b.to || "").trim().toLowerCase().slice(0, 120);
+        if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(to)) return json({ ok: false, error: "bad_email" }, 400, NO_STORE);
+        if (!note.version_no) return json({ ok: false, error: "no_version" }, 400, NO_STORE);
+        const r = await notifyReady(env, note, to);
+        return json({ ok: r.ok, log: r.log, error: r.ok ? undefined : "mail_failed" }, r.ok ? 200 : 502, NO_STORE);
       }
       if (!note.pr) return json({ ok: false, error: "no_draft" }, 400, NO_STORE);
       if ((action === "publish" || action === "discard") && !canUseGithub(env)) {

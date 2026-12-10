@@ -9,11 +9,15 @@ const path = require("path");
 const fs = require("fs");
 const { chromium } = require("playwright");
 
-const BOOKLETS = [
+// מעתה עובדים רק על גרסה אחת: העיצוב המהודר להדפסה ביתית (yokra.html עם body.home).
+// הגרסאות האחרות (hoveret.pdf, hoveret-yokra.pdf) נשמרות כמו שהן כגרסאות קודמות ולא נבנות עוד.
+// לבנייה חד-פעמית שלהן: node booklet/build.js --all
+const ALL = [
   ["index.html", "hoveret.pdf", "regular"],
   ["yokra.html", "hoveret-yokra.pdf", "yokra"],
   ["yokra.html", "hoveret-yokra-bayit.pdf", "yokra-bayit", "home"],
 ];
+const BOOKLETS = process.argv.includes("--all") ? ALL : ALL.slice(2);
 
 (async () => {
   const preview = process.argv.includes("--preview");

@@ -6,7 +6,7 @@
 
 ## מה עושים בכל הפעלה
 1. `node booklet/agent/agent.mjs next` - מחזיר JSON: `notes` (הערות בתור), `publish`, `discard`.
-   אם שלושתם ריקים - **מסיימים מיד**, בלי שום שינוי, commit או דחיפה.
+   אם שלושתם ריקים - עוברים ישר לשלב 5 (סבב הצעות), בלי שום שינוי, commit או דחיפה.
 2. לכל פריט ב-`publish`: `node booklet/agent/agent.mjs publish <id>` (המשתמש אישר באתר - ממזג את בקשת המיזוג).
    לכל פריט ב-`discard`: `node booklet/agent/agent.mjs discard <id>`.
 3. לכל הערה ב-`notes`, **לפי הסדר** (מהמספר הנמוך לגבוה):
@@ -17,6 +17,13 @@
    4. `node booklet/agent/agent.mjs finish`
    5. אם משהו נכשל ואי אפשר להשלים: `node booklet/agent/agent.mjs fail "<סיבה קצרה>"`, ועבור להערה הבאה.
 4. אחרי שסיימת את הרשימה - הרץ שוב `next`: ייתכן שנוספו הערות בזמן העבודה. חזור עד שאין עוד.
+5. **סבב הצעות** - כשהתור ריק: `node booklet/agent/agent.mjs review-check`.
+   - `"due": false` - סיים.
+   - `"due": true` (החוברת באתר השתנתה מאז הסבב הקודם, או שמישהו ביקש סבב) - קרא את `agent-input/review.md` ובצע אותו:
+     עבור על החוברת, כתוב `agent-output/review.json`, והרץ `node booklet/agent/agent.mjs review-submit`.
+     בסבב הזה **לא משנים קבצים**, לא עושים commit ולא דוחפים. אחר כך הרץ שוב `next` (ייתכן שנוספו הערות) - ואם ריק, סיים.
+
+(בשלב 1: אם `next` ריק - עדיין בצע את שלב 5 לפני שמסיימים.)
 
 ## הרשאות
 - מותר לדחוף רק לענפים `booklet-note-<מספר>` (agent.mjs עושה זאת), לפתוח בקשות מיזוג ל-main,

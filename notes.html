@@ -141,6 +141,35 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
 @media (max-width:700px){.vers .when{display:none}}
 .vtag{font-weight:700;color:var(--green)}
 
+/* הצעות הסוכן */
+.sugs{margin-top:22px}
+.sugs .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.sugs .hd h2{margin:0}
+.sugs .hd .meta{color:var(--muted);font-size:13px}
+.sugs .intro{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+.accbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--green-soft);border:1px solid #bcd7a6;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:700;color:var(--green)}
+.accbar .sp{flex:1}
+.sg{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;background:#fff}
+.sg.accepted{border-color:#bcd7a6;background:#fbfdf8}
+.sg .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.sg .sid{font:700 16px "Frank Ruhl Libre",serif;color:var(--navy)}
+.kind{font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:#eef1f6;color:var(--navy)}
+.kind.grammar{background:#fdf0e6;color:#a15c00}.kind.idea{background:#efeaf7;color:#5b3f8c}
+.diff{margin:8px 0 4px;font-size:14.5px;line-height:1.75}
+.diff .from{background:#fbeaea;color:#8a2a22;text-decoration:line-through;text-decoration-color:rgba(138,42,34,.5);border-radius:4px;padding:1px 4px}
+.diff .to{background:var(--green-soft);color:#24500a;border-radius:4px;padding:1px 4px;font-weight:500}
+.diff .arr{color:var(--muted);margin:0 6px}
+.sg .why{font-size:13.5px;color:var(--muted)}
+.sg .dec{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.sg .dec input{flex:1;min-width:200px;padding:7px 10px;border:1.5px solid var(--line);border-radius:9px}
+.sg .dec input:focus{outline:none;border-color:var(--navy)}
+.sg .st{font-size:13px;font-weight:700}
+.sg .st.ok{color:var(--green)}.sg .st.no{color:var(--err)}
+.sg .cm{font-size:13px;color:var(--ink);background:#f7f8f5;border-radius:8px;padding:5px 9px;margin-top:6px}
+.done-sugs{margin-top:14px}
+.done-sugs summary{cursor:pointer;color:var(--navy);font-weight:700;font-size:14px}
+.done-sugs .sg{opacity:.85}
+
 /* חלון "גרסה חדשה מוכנה" */
 .modal{position:fixed;inset:0;background:rgba(0,16,48,.55);display:grid;place-items:center;z-index:50;padding:16px;animation:fade .2s ease}
 .modal .box{background:#fff;border-radius:18px;max-width:460px;width:100%;padding:28px 26px 22px;text-align:center;animation:pop .25s ease}
@@ -196,6 +225,15 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
       </form>
     </section>
 
+    <section class="card sugs" id="sugCard">
+      <div class="hd"><h2>הצעות הסוכן לשיפור</h2><span class="meta" id="sugMeta"></span><span style="flex:1"></span>
+        <button class="btn btn-light btn-sm" id="reviewReq" type="button">בקשת סבב בדיקה חדש</button></div>
+      <p class="intro">אחרי שהסוכן מסיים את ההערות שבתור, הוא עובר על החוברת ומציע תיקוני ניסוח, דקדוק ורעיונות לשיפור. מקבלים או דוחים כל הצעה (אפשר להוסיף הסבר), וההצעות שהתקבלו נשלחות לסוכן יחד, כהערה אחת.</p>
+      <div class="accbar" id="accBar" hidden><span id="accText"></span><span class="sp"></span><button class="btn btn-green btn-sm" id="accSend" type="button">שליחת ההצעות שהתקבלו לסוכן</button></div>
+      <div id="sugList"></div>
+      <details class="done-sugs" id="sugDoneWrap" hidden><summary id="sugDoneSum"></summary><div id="sugDone"></div></details>
+    </section>
+
     <section class="card vers" id="versCard" hidden>
       <h2>כל הגרסאות</h2>
       <table><thead><tr><th>מס'</th><th>שם הגרסה</th><th class="when">נוצרה</th><th class="when">ע"י</th><th>מצב</th><th>הורדה</th></tr></thead><tbody id="vers"></tbody></table>
@@ -238,7 +276,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
     ['queued', 'בתור לסוכן'], ['reading', 'קריאת ההערות והתמונות'], ['planning', 'פירוק לרשימת תיקונים'],
     ['editing', 'ביצוע התיקונים'], ['building', 'בניית החוברת ובדיקה'], ['publishing', 'הכנת הטיוטה']
   ];
-  var PDF = { 'hoveret.pdf': 'עיצוב רגיל', 'hoveret-yokra.pdf': 'עיצוב מהודר', 'hoveret-yokra-bayit.pdf': 'מהודר - הדפסה ביתית' };
+  var PDF = { 'hoveret.pdf': 'עיצוב רגיל', 'hoveret-yokra.pdf': 'עיצוב מהודר', 'hoveret-yokra-bayit.pdf': 'החוברת (הדפסה ביתית)' };
   var ACTIVE = { received: 1, queued: 1, working: 1 };
   var OPEN = { ready: 1, queued: 1, working: 1, received: 1 };      // אפשר להמשיך אותן בהערה חדשה
   var mode = 'cloud', instantPublish = false, baseTouched = false;
@@ -389,6 +427,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
     var stuck = n.status === 'working' && Date.now() - Date.parse(n.updated_at || n.created_at) > STUCK_MS;
     if (stuck) foot.push('<button class="btn btn-primary btn-sm" data-act="retry" data-id="' + n.id + '">הסוכן לא מגיב - ניסיון חוזר</button>');
     foot.push('<button class="btn btn-light btn-sm" data-act="reply" data-id="' + n.id + '">↩ הערה על הערה זו</button>');
+    if (n.version_no && resultFiles(n).length) foot.push('<button class="btn btn-light btn-sm" data-act="email" data-id="' + n.id + '">✉ שליחת הגרסה במייל</button>');
     if (n.status === 'error' || n.status === 'received') foot.push('<button class="btn btn-primary btn-sm" data-act="retry" data-id="' + n.id + '">' + (n.status === 'error' ? 'ניסיון חוזר' : 'שליחה לסוכן') + '</button>');
     if (n.run_url) foot.push('<span class="sp"></span><a class="run" href="' + esc(n.run_url) + '" target="_blank" rel="noopener">יומן הריצה</a>');
 
@@ -404,6 +443,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
         itemsHtml(n) +
         (n.summary && !ACTIVE[n.status] ? '<p class="sec" style="margin-top:14px">סיכום הסוכן</p><div class="summary">' + esc(n.summary) + '</div>' : '') +
         (resultFiles(n).length ? '<div class="files">' + filesHtml(n) + '</div>' : '') +
+        (n.mail_log ? '<p class="decided">✉ ' + esc(n.mail_log.replace(/^\S+\s/, '')) + '</p>' : '') +
         (n.decided_by && /published|discarded|requested/.test(n.status) ? '<p class="decided">' + (/publish/.test(n.status) ? 'אושר לפרסום' : 'בוטל') + ' ע"י <span dir="ltr">' + esc(n.decided_by) + '</span></p>' : '') +
       '</div><div><p class="sec">שלבי העבודה</p>' + stagesHtml(n) + '</div></div>' +
       (foot.length ? '<div class="nf">' + foot.join('') + '</div>' : '') +
@@ -531,6 +571,15 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
     var b = e.target.closest('button[data-act]'); if (!b) return;
     var id = b.dataset.id, act = b.dataset.act;
     if (act === 'more' || act === 'reply') { replyTo(id, ''); return; }
+    if (act === 'email') {
+      var to = prompt('לאיזו כתובת לשלוח את הגרסה (עם קובץ ה-PDF)?', localStorage.getItem(NOTIFY_KEY) || 'a033065323@gmail.com');
+      if (!to) return;
+      b.disabled = true;
+      api(API + '?action=email&id=' + id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: to.trim() }) })
+        .then(function (r) { alert(r.ok ? 'המייל נשלח. ' : 'השליחה נכשלה. ' + (r.log ? r.log.replace(/^\S+\s/, '') : r.error || '')); load(); })
+        .catch(function () { b.disabled = false; });
+      return;
+    }
     if (act === 'publish' && !confirm('לפרסם את הטיוטה באתר? היא תחליף את החוברת הנוכחית (האתר מתעדכן תוך כמה דקות).')) return;
     if (act === 'discard' && !confirm('לבטל את הטיוטה?')) return;
     b.disabled = true;
@@ -543,6 +592,81 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
       .catch(function () { b.disabled = false; });
   });
 
+  // ---------- הצעות הסוכן ----------
+  var sugs = [], kinds = {}, review = {}, sugDrafts = {};
+  function sugHtml(x) {
+    var meta = '<span class="sid">ס-' + x.id + '</span><span class="kind ' + esc(x.kind) + '">' + esc(kinds[x.kind] || x.kind) + '</span>' +
+      (x.page ? '<span>עמוד ' + x.page + '</span>' : '');
+    var body = x.quote
+      ? '<div class="diff"><span class="from">' + esc(x.quote) + '</span><span class="arr">←</span><span class="to">' + esc(x.proposal) + '</span></div>'
+      : '<div class="diff">' + esc(x.proposal) + '</div>';
+    var why = x.reason ? '<div class="why">' + esc(x.reason) + '</div>' : '';
+    var dec = '';
+    if (x.status === 'open') {
+      dec = '<div class="dec"><input data-cm="' + x.id + '" maxlength="1500" placeholder="הסבר / תוספת (לא חובה)" value="' + esc(sugDrafts[x.id] || '') + '">' +
+        '<button class="btn btn-green btn-sm" data-sg="accept" data-sid="' + x.id + '">✓ קבלה</button>' +
+        '<button class="btn btn-red btn-sm" data-sg="reject" data-sid="' + x.id + '">✕ דחייה</button></div>';
+    } else {
+      var lbl = { accepted: ['התקבלה - ממתינה לשליחה', 'ok'], sent: ['התקבלה ונשלחה', 'ok'], rejected: ['נדחתה', 'no'], superseded: ['כבר לא רלוונטית', ''] }[x.status] || [x.status, ''];
+      dec = '<div class="dec"><span class="st ' + lbl[1] + '">' + lbl[0] + '</span>' +
+        (x.decided_by ? '<span class="who">' + esc(x.decided_by) + '</span>' : '') +
+        (x.note_id ? '<a href="#n' + x.note_id + '" style="font-size:13px;color:var(--navy)">הערה #' + x.note_id + '</a>' : '') +
+        (x.status === 'accepted' || x.status === 'rejected' ? '<button class="btn btn-light btn-sm" data-sg="undo" data-sid="' + x.id + '">ביטול ההחלטה</button>' : '') + '</div>' +
+        (x.comment ? '<div class="cm">' + esc(x.comment) + '</div>' : '');
+    }
+    return '<div class="sg ' + x.status + '" id="s' + x.id + '"><div class="top">' + meta + '</div>' + body + why + dec + '</div>';
+  }
+  function renderSugs() {
+    var a = document.activeElement;
+    if (a && a.closest && a.closest('#sugCard') && a.tagName === 'INPUT') return;      // לא מפריעים באמצע כתיבת הסבר
+    var live = sugs.filter(function (x) { return x.status === 'open' || x.status === 'accepted'; }).sort(function (p, q) { return p.id - q.id; });
+    var done = sugs.filter(function (x) { return !(x.status === 'open' || x.status === 'accepted'); });
+    var acc = sugs.filter(function (x) { return x.status === 'accepted'; }).length;
+    var open = sugs.filter(function (x) { return x.status === 'open'; }).length;
+    $('sugList').innerHTML = live.length ? live.map(sugHtml).join('')
+      : '<p class="empty" style="padding:14px">' + (review.last_at ? 'אין הצעות פתוחות.' : 'הסוכן יעבור על החוברת ויציע הצעות אחרי שהתור יתרוקן.') + '</p>';
+    $('sugDoneWrap').hidden = !done.length;
+    $('sugDoneSum').textContent = 'הצעות שטופלו (' + done.length + ')';
+    $('sugDone').innerHTML = done.map(sugHtml).join('');
+    $('accBar').hidden = !acc;
+    $('accText').textContent = acc + (acc === 1 ? ' הצעה התקבלה' : ' הצעות התקבלו') + (open ? ' · ' + open + ' עוד ממתינות להחלטה' : '');
+    var d = review.last_at ? new Date(review.last_at) : null;
+    $('sugMeta').textContent = d ? 'סבב אחרון: ' + d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : '';
+    $('reviewReq').disabled = !!review.requested;
+    $('reviewReq').textContent = review.requested ? 'סבב בדיקה התבקש - יבוצע בבדיקה הבאה' : 'בקשת סבב בדיקה חדש';
+  }
+  $('sugCard').addEventListener('input', function (e) { var i = e.target.closest('input[data-cm]'); if (i) sugDrafts[i.dataset.cm] = i.value; });
+  $('sugCard').addEventListener('focusout', function () { setTimeout(renderSugs, 200); });
+  $('sugCard').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-sg]'); if (!b) return;
+    var sid = b.dataset.sid, decision = b.dataset.sg;
+    b.disabled = true;
+    api(API + '?action=suggest&sid=' + sid, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision: decision, comment: sugDrafts[sid] || '' }) })
+      .then(function (r) {
+        if (!r.ok) { alert('הפעולה נכשלה: ' + (r.error || '')); b.disabled = false; return; }
+        sugs.forEach(function (x) { if (String(x.id) === sid) { x.status = decision === 'undo' ? 'open' : decision === 'accept' ? 'accepted' : 'rejected'; x.comment = decision === 'undo' ? null : (sugDrafts[sid] || null); } });
+        if (decision !== 'undo') delete sugDrafts[sid];
+        if (document.activeElement) document.activeElement.blur();
+        renderSugs(); load();
+      }).catch(function () { b.disabled = false; });
+  });
+  $('accSend').addEventListener('click', function () {
+    var b = this; b.disabled = true;
+    var notifyEmail = $('notifyOn').checked ? $('notifyTo').value.trim() : '';
+    api(API + '?action=suggest_send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notify_email: notifyEmail }) })
+      .then(function (r) {
+        b.disabled = false;
+        if (!r.ok) { alert('השליחה נכשלה: ' + (r.error || '')); return; }
+        alert(r.count + ' הצעות נשלחו לסוכן כהערה #' + r.id + '.');
+        load().then(function () { var el = $('n' + r.id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+      }).catch(function () { b.disabled = false; });
+  });
+  $('reviewReq').addEventListener('click', function () {
+    var b = this; b.disabled = true;
+    api(API + '?action=review_request', { method: 'POST' }).then(function (r) { if (r.ok) { review.requested = 1; renderSugs(); } else b.disabled = false; });
+  });
+
   // ---------- טעינה ומעקב ----------
   function load() {
     clearTimeout(timer);
@@ -553,7 +677,9 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
       mode = r.mode || 'cloud'; instantPublish = !!r.instant_publish;
       notes = r.notes;
       versions = r.versions || [];
+      sugs = r.suggestions || []; kinds = r.kinds || {}; review = r.review || {};
       render();
+      renderSugs();
       if (renaming === null) renderVersions();
       checkReady();
       var busy = notes.some(function (n) { return n.status === 'working'; });

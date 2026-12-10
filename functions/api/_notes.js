@@ -15,6 +15,9 @@
 //  5. כשגרסה מוכנה נשלח מייל לכתובת שנבחרה בטופס ("שלח לי מייל...", ברירת מחדל DEFAULT_NOTIFY)
 //     ולכתובות ב-NOTES_NOTIFY, מ-ADMIN_MAIL_FROM דרך CloudMailin.
 //  כל טיוטה מקבלת מספר גרסה ושם, וכל הגרסאות (כולל שבוטלו) נשארות זמינות להורדה בדף ההערות.
+//  6. כשהתור ריק והחוברת באתר השתנתה מאז הבדיקה הקודמת (או כשמישהו ביקש), הסוכן עובר על החוברת ומציע תיקוני
+//     ניסוח, דקדוק ורעיונות לשיפור (booklet_suggestions, booklet/agent/REVIEW.md). בדף ההערות מקבלים או דוחים כל הצעה,
+//     עם הסבר לא חובה, וההצעות שהתקבלו נשלחות לסוכן יחד כהערה אחת.
 //
 // משתנים ב-Cloudflare Pages (Settings -> Variables and Secrets):
 //   AGENT_TOKEN  (Secret) - מחרוזת אקראית ארוכה. אותו ערך בסוד של הסוכן (בענן: סוד רשת לאתר; ב-actions: SITE_AGENT_TOKEN)
@@ -52,14 +55,29 @@ const TABLES = [
      mime TEXT, size INTEGER, created_at TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS booklet_file_chunks (file_id INTEGER NOT NULL, seq INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (file_id, seq))`,
   `CREATE INDEX IF NOT EXISTS idx_booklet_files_note ON booklet_files(note_id, kind)`,
+  // הצעות הסוכן: אחרי שהתור מתרוקן הסוכן עובר על החוברת (ניסוח, דקדוק, רעיונות לשיפור) ומציע - והמשתמשים מקבלים או דוחים.
+  // status: open / accepted (התקבלה, ממתינה לשליחה) / sent (נשלחה לסוכן כהערה note_id) / rejected / superseded (כבר לא רלוונטית)
+  `CREATE TABLE IF NOT EXISTS booklet_suggestions (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, review_ref TEXT, kind TEXT, target TEXT, page INTEGER,
+     quote TEXT, proposal TEXT, reason TEXT, status TEXT NOT NULL, decided_by TEXT, decided_at TEXT, comment TEXT, note_id INTEGER)`,
+  `CREATE TABLE IF NOT EXISTS booklet_kv (k TEXT PRIMARY KEY, v TEXT)`,
 ];
+export const SUGGESTION_KINDS = { grammar: "דקדוק וכתיב", wording: "ניסוח", idea: "רעיון לשיפור" };
+
+export async function kvGet(env, k) {
+  const r = await getDb(env).prepare(`SELECT v FROM booklet_kv WHERE k = ?`).bind(k).first();
+  return r ? r.v : null;
+}
+export async function kvSet(env, k, v) {
+  await getDb(env).prepare(`INSERT INTO booklet_kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v`).bind(k, v == null ? null : String(v)).run();
+}
 let ready = false;
 export async function ensureNoteTables(env) {
   if (ready) return;
   const db = getDb(env);
   await db.batch(TABLES.map((s) => db.prepare(s)));
   // עמודות שנוספו אחרי שהטבלה כבר נוצרה באתר (נכשל בשקט אם כבר קיימות)
-  for (const col of ["notify_email TEXT"]) {
+  for (const col of ["notify_email TEXT", "mail_log TEXT"]) {
     try { await db.prepare(`ALTER TABLE booklet_notes ADD COLUMN ${col}`).run(); } catch { /* קיימת */ }
   }
   ready = true;
@@ -152,13 +170,20 @@ export function agentAuthorized(request, env) {
 // ---------- מייל "גרסה חדשה מוכנה" ----------
 const escHtml = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-/** note: שורת booklet_notes אחרי העדכון. לא זורק - כשל במייל לא עוצר את הסוכן */
-export async function notifyReady(env, note) {
+/** note: שורת booklet_notes אחרי העדכון. onlyTo: שליחה חוזרת לכתובת אחת (מדף ההערות).
+ *  לא זורק - כשל במייל לא עוצר את הסוכן. התוצאה נרשמת ב-mail_log של ההערה ומוחזרת: { ok, log } */
+export async function notifyReady(env, note, onlyTo) {
+  const results = [];
+  const finish = async (ok, log) => {
+    const line = `${new Date().toISOString()} ${log}`;
+    try { await getDb(env).prepare(`UPDATE booklet_notes SET mail_log = ? WHERE id = ?`).bind(line.slice(0, 1000), note.id).run(); } catch { /* לא עוצר */ }
+    return { ok, log: line };
+  };
   try {
-    if (!env.CLOUDMAILIN_USERNAME || !env.CLOUDMAILIN_API_KEY) return;
-    const to = [...new Set([note.notify_email, ...String(env.NOTES_NOTIFY || "").split(/[,;\s]+/)]
+    if (!env.CLOUDMAILIN_USERNAME || !env.CLOUDMAILIN_API_KEY) return finish(false, "לא נשלח: מערכת המייל לא מוגדרת באתר");
+    const to = [...new Set((onlyTo ? [onlyTo] : [note.notify_email, ...String(env.NOTES_NOTIFY || "").split(/[,;\s]+/)])
       .map((s) => String(s || "").trim().toLowerCase()).filter((s) => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(s)))];
-    if (!to.length) return;
+    if (!to.length) return finish(false, "לא נשלח: לא נבחרה כתובת מייל בהערה");
     let items = [];
     try { items = (JSON.parse(note.progress || "{}").items || []); } catch { /* ריק */ }
     const done = items.filter((i) => i.status === "done"), skipped = items.filter((i) => i.status === "skipped");
@@ -186,10 +211,14 @@ ${skipped.length ? `<p style="margin:14px 0 4px;font-weight:bold">לא בוצע:
     }
     await Promise.all(to.map(async (addr) => {
       const opts = { from: adminFrom(env), tag: "booklet" };
-      try { await sendRaw(env, addr, mailWithAttachments(env, addr, title, text, buildSimpleMail(env, addr, title, text, html), attachments), opts); }
-      catch { await sendRaw(env, addr, buildSimpleMail(env, addr, title, text, html), opts).catch(() => {}); }   // בלי הצירופים, אם נכשל
+      try { await sendRaw(env, addr, mailWithAttachments(env, addr, title, text, buildSimpleMail(env, addr, title, text, html), attachments), opts); results.push(`נשלח ל-${addr}` + (attachments.length ? " עם ה-PDF" : "")); }
+      catch (e1) {
+        try { await sendRaw(env, addr, buildSimpleMail(env, addr, title, text, html), opts); results.push(`נשלח ל-${addr} בלי ה-PDF (${String(e1.message || e1).slice(0, 120)})`); }   // בלי הצירופים, אם נכשל
+        catch (e2) { results.push(`שגיאה בשליחה ל-${addr}: ${String(e2.message || e2).slice(0, 160)}`); }
+      }
     }));
-  } catch { /* לא עוצר */ }
+    return finish(results.some((r) => r.startsWith("נשלח")), results.join("; "));
+  } catch (e) { return finish(false, "שגיאה: " + String(e.message || e).slice(0, 200)); }
 }
 
 const PDF_TITLES = { "hoveret.pdf": "השקעה לכתחילה - חוברת", "hoveret-yokra.pdf": "השקעה לכתחילה - חוברת מהודרת", "hoveret-yokra-bayit.pdf": "השקעה לכתחילה - חוברת מהודרת להדפסה ביתית" };

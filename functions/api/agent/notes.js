@@ -5,8 +5,10 @@
 //   POST ?id=N  {status, summary, branch, pr, run_url, progress, title}  - עדכון מצב (working / ready / no_change / error)
 //               progress: { stage, items } - שלב העבודה ורשימת הסעיפים. מתמזג עם הקיים (שדה שלא נשלח נשמר)
 //   PUT  ?id=N&name=hoveret.pdf - העלאת PDF של הטיוטה (גוף הבקשה = הקובץ)
+//   GET  ?suggestions=1         - הצעות קודמות (כולל שנדחו והסבר הדחייה), last_review (הגרסה שנבדקה אחרונה), requested
+//   POST ?review=1 {ref, suggestions:[{kind, target, page, quote, proposal, reason}], superseded:[id]} - תוצאות סבב בדיקה
 import { json, getDb } from "../_lib.js";
-import { ensureNoteTables, saveFile, readFile, filesOf, agentAuthorized, notifyReady, RESULT_FILES } from "../_notes.js";
+import { ensureNoteTables, saveFile, readFile, filesOf, agentAuthorized, notifyReady, RESULT_FILES, SUGGESTION_KINDS, kvGet, kvSet } from "../_notes.js";
 
 const NO_STORE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 const STATUSES = ["working", "ready", "no_change", "error", "published", "discarded"];
@@ -33,6 +35,33 @@ export async function onRequest({ request, env }) {
       const q = (st) => db.prepare(`SELECT id, pr FROM booklet_notes WHERE status = ? ORDER BY id`).bind(st).all().then((r) => r.results);
       const [queued, publish, discard] = await Promise.all([q("queued"), q("publish_requested"), q("discard_requested")]);
       return json({ ok: true, notes: queued.map((n) => n.id), publish, discard }, 200, NO_STORE);
+    }
+
+    // ---------- סבב הצעות (ניסוח, דקדוק, רעיונות) ----------
+    if (request.method === "GET" && url.searchParams.get("suggestions")) {
+      const { results } = await db.prepare(`SELECT id, kind, target, page, quote, proposal, reason, status, comment FROM booklet_suggestions ORDER BY id DESC LIMIT 300`).all();
+      return json({ ok: true, last_review: await kvGet(env, "last_review"), requested: await kvGet(env, "review_requested"), suggestions: results.reverse() }, 200, NO_STORE);
+    }
+    if (request.method === "POST" && url.searchParams.get("review")) {
+      const b = await request.json().catch(() => ({}));
+      const ref = String(b.ref || "").slice(0, 60);
+      const str = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+      const list = (Array.isArray(b.suggestions) ? b.suggestions : []).slice(0, 40)
+        .map((s) => ({ kind: SUGGESTION_KINDS[s.kind] ? s.kind : "wording", target: ["all", "regular", "yokra"].includes(s.target) ? s.target : "all",
+          page: Number.isInteger(s.page) && s.page > 0 && s.page < 100 ? s.page : null,
+          quote: str(s.quote, 1500), proposal: str(s.proposal, 2000), reason: str(s.reason, 1000) }))
+        .filter((s) => s.proposal);
+      const ts = now();
+      for (const s of list)
+        await db.prepare(`INSERT INTO booklet_suggestions (created_at, review_ref, kind, target, page, quote, proposal, reason, status) VALUES (?,?,?,?,?,?,?,?, 'open')`)
+          .bind(ts, ref, s.kind, s.target, s.page, s.quote, s.proposal, s.reason).run();
+      // הצעות פתוחות שכבר לא רלוונטיות (הטקסט השתנה)
+      for (const sid of (Array.isArray(b.superseded) ? b.superseded : []).slice(0, 100))
+        await db.prepare(`UPDATE booklet_suggestions SET status = 'superseded', decided_at = ? WHERE id = ? AND status = 'open'`).bind(ts, Number(sid)).run();
+      await kvSet(env, "last_review", ref);
+      await kvSet(env, "last_review_at", ts);
+      await kvSet(env, "review_requested", null);
+      return json({ ok: true, added: list.length }, 200, NO_STORE);
     }
 
     const note = Number.isInteger(id) && id > 0 ? await db.prepare(`SELECT * FROM booklet_notes WHERE id = ?`).bind(id).first() : null;

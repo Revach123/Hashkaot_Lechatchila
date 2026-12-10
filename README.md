@@ -76,7 +76,10 @@
 - `booklet/agent/agent.mjs`: הפקודות `next`, `fetch`, `finish`, `fail`, `publish`, `discard`.
 - `booklet/agent/progress.mjs`: דיווח התקדמות.
 - צד השרת: `functions/api/admin/notes.js` (לדף), `functions/api/agent/notes.js` (לסוכן), ו-`functions/api/_notes.js` (משותף, כולל המייל).
-- הנתונים נשמרים ב-D1, בטבלאות `booklet_notes`, `booklet_files` ו-`booklet_file_chunks` (נוצרות אוטומטית).
+- הנתונים נשמרים ב-D1, בטבלאות `booklet_notes`, `booklet_files`, `booklet_file_chunks`, `booklet_suggestions` ו-`booklet_kv` (נוצרות אוטומטית).
+- **גרסה אחת:** מעתה עובדים רק על העיצוב המהודר להדפסה ביתית (`hoveret-yokra-bayit.pdf`). `hoveret.pdf` ו-`hoveret-yokra.pdf` נשמרות כגרסאות קודמות ולא נבנות (`node booklet/build.js --all` לבנייה חד-פעמית).
+- **הצעות הסוכן:** כשהתור ריק והחוברת באתר השתנתה (או כשמבקשים בדף), הסוכן עובר על החוברת ומציע תיקוני ניסוח, דקדוק ורעיונות (`booklet/agent/REVIEW.md`). בדף ההערות מקבלים / דוחים עם הסבר, וההצעות שהתקבלו נשלחות לסוכן כהערה אחת.
+- כל שליחת מייל נרשמת ליד ההערה, ואפשר לשלוח גרסה שוב במייל מהכפתור "שליחת הגרסה במייל".
 
 ### הגדרה (מצב cloud)
 1. **Cloudflare Pages → Settings → Variables and Secrets:**

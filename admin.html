@@ -52,6 +52,8 @@ a.btn{text-decoration:none}
 .dl-menu a:hover{background:#f1f4f9}
 .dl-menu b{display:block;font-size:14px}
 .dl-menu small{color:var(--muted);font-size:12px}
+.dl-sep{font-size:11.5px;color:var(--muted);font-weight:700;padding:8px 12px 2px;border-top:1px solid var(--line);margin-top:4px}
+.dl-menu a.old b{font-weight:500;font-size:13px}
 .btn-light{background:#fff;color:var(--navy);border:1.5px solid var(--line)}.btn-light:hover{border-color:var(--navy)}
 .login .btn{width:100%;margin-top:14px;padding:12px}
 
@@ -197,9 +199,11 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
     <details class="dl" id="booklet">
       <summary class="btn btn-green" title="חוברת המידע (PDF) - להדפסה ולהפצה"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>הורדת החוברת<svg class="car" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
       <div class="dl-menu">
-        <a href="/booklet/hoveret.pdf?download=1" download><b>עיצוב רגיל</b><small>חוברת המידע</small></a>
-        <a href="/booklet/hoveret-yokra.pdf?download=1" download><b>עיצוב מהודר</b><small>לבית דפוס (מומלץ קרומו מט)</small></a>
-        <a href="/booklet/hoveret-yokra-bayit.pdf?download=1" download><b>עיצוב מהודר - להדפסה ביתית</b><small>רקע בהיר, מתאים למדפסת רגילה</small></a>
+        <a href="/booklet/hoveret-yokra-bayit.pdf?download=1" download><b>החוברת</b><small>הגרסה העדכנית (להדפסה ביתית)</small></a>
+        <div class="dl-sep">גרסאות קודמות</div>
+        <a class="old" href="/booklet/hoveret-yokra.pdf?download=1" download><b>עיצוב מהודר (כהה)</b><small>לבית דפוס - לא מתעדכנת</small></a>
+        <a class="old" href="/booklet/hoveret.pdf?download=1" download><b>עיצוב רגיל</b><small>לא מתעדכנת</small></a>
+        <a class="old" href="/notes#versCard"><b>כל הגרסאות</b><small>כולל הטיוטות של הסוכן</small></a>
       </div>
     </details>
     <a class="btn btn-light" id="notesLink" href="/notes">השארת הערות ותיקונים</a>
