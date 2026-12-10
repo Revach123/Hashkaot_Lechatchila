@@ -60,3 +60,19 @@ CREATE TABLE IF NOT EXISTS admin_codes (
   used       INTEGER DEFAULT 0,
   ip         TEXT
 );
+
+-- סוכן העריכה של החוברת (נוצרות גם אוטומטית - ראה functions/api/_notes.js)
+CREATE TABLE IF NOT EXISTS booklet_notes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, created_by TEXT, text TEXT NOT NULL,
+  target TEXT, base_id INTEGER, status TEXT NOT NULL, summary TEXT, branch TEXT, pr INTEGER,
+  run_url TEXT, updated_at TEXT, decided_by TEXT,
+  progress TEXT,                 -- JSON: שלב העבודה ורשימת הסעיפים
+  version_no INTEGER,            -- מספר הגרסה (רץ)
+  version_name TEXT              -- שם הגרסה (ניתן לשינוי)
+);
+CREATE TABLE IF NOT EXISTS booklet_files (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, note_id INTEGER NOT NULL, kind TEXT NOT NULL,  -- image / result
+  name TEXT NOT NULL, mime TEXT, size INTEGER, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS booklet_file_chunks (file_id INTEGER NOT NULL, seq INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (file_id, seq));
+CREATE INDEX IF NOT EXISTS idx_booklet_files_note ON booklet_files(note_id, kind);

@@ -36,6 +36,45 @@
 - **עריכה:** הטקסט והעיצוב ב-`booklet/src/index.html` (תמונות וגופנים ב-`booklet/src/`). אחרי שינוי בונים מחדש את ה-PDF:
   `node booklet/build.js` - בונה את שתי הגרסאות (דורש Playwright עם Chromium; `--preview` שומר גם תמונה של כל עמוד ב-`booklet/preview/`). הסקריפט מזהיר אם טקסט גולש מעמוד.
 
+## סוכן העריכה של החוברת ("השארת הערות ותיקונים")
+בדף הניהול, הכפתור **"השארת הערות ותיקונים"** פותח את `/notes` (`notes.html`): כותבים הערות לחוברת, מדביקים מלל וצילומי מסך (Ctrl+V), גוררים או מצרפים תמונות, ושולחים. ההערה מגיעה מיד לסוכן, שמבצע אותה ומכין גרסה חדשה של החוברת.
+
+- **התקדמות בזמן אמת:** הסוכן מפרק את ההערה לרשימה ממוספרת של תיקונים. הדף מציג את שלבי העבודה ואת הסעיפים, עם ספינר ליד הסעיף שבעבודה.
+- **סיום:** קופץ חלון "גרסה חדשה מוכנה", גם בדף הניהול, עם הורדת ה-PDF של כל הגרסאות.
+- **החלטה על הטיוטה:**
+  - **אישור ופרסום באתר:** ממזג ל-main, והאתר מתעדכן.
+  - **תיקון נוסף לטיוטה זו:** הערה המשכית על אותה טיוטה.
+  - **ביטול הטיוטה.**
+- **כל הגרסאות:** כל טיוטה נשמרת לתמיד עם מספר רץ ושם. את השם נותן הסוכן, ואפשר לשנות אותו (✎). כל הגרסאות זמינות להורדה בטבלה "כל הגרסאות", גם אלה שבוטלו.
+
+**איך זה עובד:**
+1. ההערה והתמונות נשמרות ב-D1 (הטבלאות `booklet_notes`, `booklet_files`, `booklet_file_chunks`; נוצרות אוטומטית).
+2. נשלח ל-GitHub אירוע `repository_dispatch` שמפעיל את `.github/workflows/booklet-agent.yml`.
+3. שם Claude Code מקבל את ההוראות ב-`booklet/agent/PROMPT.md`:
+   - עורך את `booklet/src`
+   - בונה ובודק את ה-PDF
+   - מדווח התקדמות דרך `booklet/agent/progress.mjs`
+4. `booklet/agent/agent.mjs`:
+   - שומר את השינוי בענף `booklet-note-N` ופותח PR
+   - מעלה את ה-PDF לאתר
+5. הצד של השרת: `functions/api/admin/notes.js` (לדף), `functions/api/agent/notes.js` (לסוכן) ו-`functions/api/_notes.js`.
+
+**הגדרה (פעם אחת):**
+1. **GitHub → Settings → Secrets and variables → Actions → New repository secret:**
+   - `ANTHROPIC_API_KEY`: מפתח API מ-console.anthropic.com. אפשר במקומו `CLAUDE_CODE_OAUTH_TOKEN` (נוצר בפקודה `claude setup-token`, למנוי Claude).
+   - `SITE_AGENT_TOKEN`: מחרוזת אקראית ארוכה (40 תווים ומעלה).
+2. **GitHub → Settings → Developer settings → Fine-grained tokens:** טוקן למאגר הזה בלבד, עם הרשאות **Contents: Read and write** ו-**Pull requests: Read and write**.
+3. **Cloudflare Pages → הפרויקט → Settings → Variables and Secrets** (שני הסודות מסוג Secret):
+   - `GH_TOKEN`: הטוקן משלב 2.
+   - `AGENT_TOKEN`: אותו ערך בדיוק כמו `SITE_AGENT_TOKEN`.
+
+   אחר כך Deployments → Retry deployment.
+
+עד שההגדרה הושלמה, הדף מציג הודעה וההערות נשמרות. אחרי ההגדרה אפשר לשלוח אותן בכפתור "שליחה לסוכן".
+ריצה חוזרת ידנית: GitHub → Actions → "סוכן החוברת" → Run workflow, עם מספר ההערה.
+
+**עלות ומקום:** כל טיפול בהערה הוא ריצה של Claude Code, בעלות של בערך דולר עד כמה דולרים, לפי היקף ההערה. כל גרסה שומרת ב-D1 שלושה קובצי PDF, בערך 3MB.
+
 ## צפייה ברישומים
 ב-D1 ← Console: `SELECT * FROM registrations ORDER BY id DESC;`
 
