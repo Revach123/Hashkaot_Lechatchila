@@ -8,6 +8,9 @@
 //   node booklet/agent/agent.mjs fail [סיבה]    - מדווח לאתר על שגיאה בהערה הנוכחית
 //   node booklet/agent/agent.mjs publish <id>   - ממזג את הטיוטה ל-main (אחרי אישור באתר) ומדווח "פורסם"
 //   node booklet/agent/agent.mjs discard <id>   - סוגר את בקשת המיזוג ומדווח "בוטל"
+//   node booklet/agent/agent.mjs review-check   - האם צריך סבב הצעות (ניסוח, דקדוק, רעיונות)? אם כן - עובר ל-main המעודכן
+//                                                 וכותב agent-input/review.md. מדפיס JSON: { due, ref }
+//   node booklet/agent/agent.mjs review-submit  - שולח את agent-output/review.json לאתר ומחזיר את התיקייה למצבה
 //
 // ההערה הנוכחית נשמרת ב-agent-input/meta.json, כך ש-finish / fail / progress.mjs לא צריכים את המספר.
 // משתני סביבה (כולם לא חובה בענן):
@@ -33,8 +36,8 @@ const META = path.join(IN, "meta.json");
 const SITE = String(process.env.SITE_URL || "https://lehathila.com").replace(/\/+$/, "");
 const TOKEN = process.env.SITE_AGENT_TOKEN || "";
 const REPO = process.env.GITHUB_REPOSITORY || "Revach123/Hashkaot_Lechatchila";
-const PDFS = ["hoveret.pdf", "hoveret-yokra.pdf", "hoveret-yokra-bayit.pdf"];
-const TARGETS = { all: "כל העיצובים (index.html ו-yokra.html), אלא אם ההערה אומרת אחרת", regular: "העיצוב הרגיל (booklet/src/index.html)", yokra: "העיצוב המהודר (booklet/src/yokra.html - משמש גם לגרסה הביתית)" };
+const PDFS = ["hoveret-yokra-bayit.pdf"];   // מעתה רק הגרסה להדפסה ביתית (הקודמות נשמרות כגרסאות קודמות)
+const TARGETS = { all: "החוברת - הגרסה להדפסה ביתית (booklet/src/yokra.html עם body.home)", regular: "החוברת - הגרסה להדפסה ביתית", yokra: "החוברת - הגרסה להדפסה ביתית" };
 
 function die(msg) { console.error(msg); process.exit(1); }
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
@@ -152,7 +155,7 @@ async function finish() {
     return;
   }
   await report(id, "working", { progress: { stage: "publishing" } }).catch(() => {});
-  git("add", "booklet/src", ...PDFS.map((f) => "booklet/" + f));
+  git("add", "booklet/src", ...PDFS.map((f) => "booklet/" + f).filter((f) => fs.existsSync(path.join(ROOT, f))));
   git("commit", "-m", `חוברת: תיקונים לפי הערה ${id}\n\n${summary.slice(0, 2000)}`);
   git("push", "origin", `HEAD:refs/heads/${branch}`);
 
@@ -202,6 +205,40 @@ async function decide(action) {
   console.log(`${action === "publish" ? "פורסם" : "בוטל"}: הערה ${id}, PR ${item.pr}`);
 }
 
+// ---------- סבב הצעות ----------
+async function reviewCheck() {
+  const data = await (await site("GET", "suggestions=1")).json();
+  git("fetch", "origin", "main");
+  const ref = git("log", "-1", "--format=%H", "origin/main", "--", "booklet/src");
+  const due = !!data.requested || data.last_review !== ref;
+  if (!due) { console.log(JSON.stringify({ due: false, ref })); return; }
+  git("checkout", "--detach", "origin/main");
+  fs.rmSync(IN, { recursive: true, force: true });
+  fs.rmSync(path.join(ROOT, "agent-output"), { recursive: true, force: true });
+  fs.mkdirSync(IN, { recursive: true });
+  fs.mkdirSync(path.join(ROOT, "agent-output"), { recursive: true });
+  fs.writeFileSync(path.join(IN, "review-meta.json"), JSON.stringify({ ref }));
+  const ST = { open: "פתוחה - ממתינה להחלטה", accepted: "התקבלה", sent: "התקבלה ונשלחה לביצוע", rejected: "נדחתה", superseded: "לא רלוונטית" };
+  const prev = (data.suggestions || []).map((x) =>
+    `- ס-${x.id} [${ST[x.status] || x.status}]${x.page ? ` עמוד ${x.page}` : ""}: ` +
+    (x.quote ? `"${x.quote}" -> "${x.proposal}"` : x.proposal) + (x.comment ? `\n  הסבר: ${x.comment}` : "")).join("\n");
+  fs.writeFileSync(path.join(IN, "review.md"), fs.readFileSync(path.join(ROOT, "booklet", "agent", "REVIEW.md"), "utf8") +
+    `\n---\n\n# הצעות קודמות (${(data.suggestions || []).length})\n` + (prev || "אין עדיין.") + "\n");
+  console.log(JSON.stringify({ due: true, ref, requested_by: data.requested || null }));
+}
+
+async function reviewSubmit() {
+  let meta = {};
+  try { meta = JSON.parse(fs.readFileSync(path.join(IN, "review-meta.json"), "utf8")); } catch { die("אין סבב פתוח (הרץ קודם review-check)"); }
+  const f = path.join(ROOT, "agent-output", "review.json");
+  if (!fs.existsSync(f)) die("חסר agent-output/review.json");
+  const r = JSON.parse(fs.readFileSync(f, "utf8"));
+  const res = await (await site("POST", "review=1", { ref: meta.ref, suggestions: r.suggestions || [], superseded: r.superseded || [] })).json();
+  try { git("checkout", "--", "booklet"); } catch { /* אין שינויים */ }
+  fs.rmSync(path.join(IN, "review-meta.json"), { force: true });
+  console.log(`נשלחו ${res.added} הצעות`);
+}
+
 const cmd = process.argv[2];
-const cmds = { next, fetch: fetchNote, finish, fail, publish: () => decide("publish"), discard: () => decide("discard") };
+const cmds = { next, fetch: fetchNote, finish, fail, publish: () => decide("publish"), discard: () => decide("discard"), "review-check": reviewCheck, "review-submit": reviewSubmit };
 (cmds[cmd] || (() => die("פקודה לא מוכרת: " + cmd)))().catch((e) => die(String(e.stack || e)));
