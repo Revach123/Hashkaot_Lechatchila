@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>הערות ותיקונים לחוברת - השקעה לכתחילה</title>
+<!-- דף ההערות לסוכן העריכה של החוברת. השרת: functions/api/admin/notes.js, המהלך כולו: functions/api/_notes.js -->
+<style>
+@font-face{font-family:Heebo;src:url(fonts/Heebo-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Heebo;src:url(fonts/Heebo-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Heebo;src:url(fonts/Heebo-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Frank Ruhl Libre";src:url(fonts/FrankRuhlLibre-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--navy:#002160;--navy-2:#0c3480;--green:#346d0c;--green-soft:#eaf3e1;--paper:#f4f6f2;--card:#fff;--ink:#18202e;--muted:#5a6476;--line:#dfe4da;--err:#b3261e;--warn:#a15c00;--gold:#a8843f}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.6 Heebo,Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+header.top{background:#fff;border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:14px;min-height:64px;flex-wrap:wrap}
+header.top img{height:40px}
+header.top h1{font:700 21px "Frank Ruhl Libre",serif;color:var(--navy);margin:0;flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;text-decoration:none;transition:background .2s}
+.btn:disabled{opacity:.55;cursor:default}
+.btn-primary{background:var(--navy);color:#fff}.btn-primary:hover:not(:disabled){background:var(--navy-2)}
+.btn-green{background:var(--green);color:#fff}.btn-green:hover:not(:disabled){background:#4a8f1a}
+.btn-light{background:#fff;color:var(--navy);border:1.5px solid var(--line)}.btn-light:hover{border-color:var(--navy)}
+.btn-red{background:#fff;color:var(--err);border:1.5px solid #f0c9c6}.btn-red:hover{border-color:var(--err)}
+.btn-sm{padding:6px 12px;font-size:13.5px}
+main{padding:22px 0 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+h2{font:700 18px Heebo,sans-serif;color:var(--navy);margin:0 0 12px}
+.banner{background:#fff6e6;border:1px solid #f1d7a8;color:var(--warn);border-radius:12px;padding:12px 16px;margin-bottom:16px}
+
+/* טופס */
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.row label{display:flex;flex-direction:column;gap:4px;font-size:13.5px;color:var(--muted);flex:1;min-width:220px}
+select{padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{width:100%;min-height:190px;resize:vertical;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;line-height:1.7;color:var(--ink)}
+textarea:focus,select:focus{outline:none;border-color:var(--navy)}
+.drop{margin-top:10px;border:1.5px dashed #c7cfbf;border-radius:12px;padding:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;background:#fafbf8}
+.drop.over{border-color:var(--navy);background:#eef2fa}
+.drop .hint{color:var(--muted);font-size:13.5px;flex:1;min-width:200px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumb{position:relative;width:86px;height:86px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#fff}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb button{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;line-height:1;font-size:14px}
+.actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.msg{font-size:14px}.msg.err{color:var(--err)}.msg.ok{color:var(--green)}
+
+/* רשימת ההערות */
+.list{display:flex;flex-direction:column;gap:14px;margin-top:22px}
+.note{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.note.live{border-color:#b9c6e2;box-shadow:0 0 0 3px #e8eefb}
+.note.ready{border-color:#bcd7a6;box-shadow:0 0 0 3px var(--green-soft)}
+.nh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line);background:#fbfcfa}
+.nh b{color:var(--navy)}
+.nh .meta{color:var(--muted);font-size:13px}
+.nh .sp{flex:1}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef1f6;color:var(--navy)}
+.badge.ready{background:var(--green-soft);color:var(--green)}
+.badge.error{background:#fbeaea;color:var(--err)}
+.badge.published{background:var(--navy);color:#fff}
+.badge.muted{background:#f0f0ee;color:var(--muted)}
+.nb{padding:14px 18px;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:22px}
+@media (max-width:760px){.nb{grid-template-columns:1fr}}
+.sec{font-size:12.5px;font-weight:700;color:var(--muted);margin:0 0 6px}
+.orig{white-space:pre-wrap;background:#f7f8f5;border-radius:10px;padding:10px 12px;font-size:14px;max-height:150px;overflow:auto}
+.orig-imgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.orig-imgs a img{width:58px;height:58px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block}
+
+/* סעיפים */
+ol.items{list-style:none;margin:12px 0 0;padding:0;counter-reset:it}
+ol.items li{counter-increment:it;display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid #eef0ea}
+ol.items li:first-child{border-top:0}
+ol.items .ic{flex:none;width:22px;height:22px;margin-top:1px;display:grid;place-items:center}
+ol.items .tx{flex:1}
+ol.items .tx::before{content:counter(it) ". ";font-weight:700;color:var(--navy)}
+ol.items li.done .tx{color:var(--ink)}
+ol.items li.pending .tx{color:var(--muted)}
+ol.items li.working .tx{font-weight:700;color:var(--navy)}
+ol.items li.skipped .tx{color:var(--muted)}
+ol.items li.skipped .tx .t{text-decoration:line-through}
+ol.items .nt{display:block;font-size:12.5px;color:var(--warn);text-decoration:none}
+.dot{width:16px;height:16px;border-radius:50%;border:2px solid #c9cfc2}
+.chk{width:20px;height:20px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+.skp{width:20px;height:20px;border-radius:50%;background:#e9e6df;color:var(--muted);display:grid;place-items:center;font-weight:700}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid #d3dbeb;border-top-color:var(--navy);animation:sp .8s linear infinite}
+.spin.lg{width:15px;height:15px;border-width:2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* שלבים */
+ul.stages{list-style:none;margin:0;padding:0;position:relative}
+ul.stages li{display:flex;gap:10px;align-items:center;padding:5px 0;font-size:14px;color:var(--muted);position:relative}
+ul.stages li::after{content:"";position:absolute;right:10px;top:27px;bottom:-9px;width:2px;background:#e3e7de}
+ul.stages li:last-child::after{display:none}
+ul.stages li.done{color:var(--ink)}
+ul.stages li.done::after{background:var(--green)}
+ul.stages li.cur{color:var(--navy);font-weight:700}
+ul.stages li.fail{color:var(--err);font-weight:700}
+ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;position:relative;z-index:1;background:#fff}
+.x{width:20px;height:20px;border-radius:50%;background:var(--err);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+
+.summary{white-space:pre-wrap;background:var(--green-soft);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+.note.error .summary{background:#fbeaea}
+.files{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.nf{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 18px;border-top:1px solid var(--line);background:#fbfcfa}
+.nf .sp{flex:1}
+.nf a.run{font-size:12.5px;color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:30px}
+
+/* כל הגרסאות */
+.vers{margin-top:22px}
+.vers table{width:100%;border-collapse:collapse;font-size:14px}
+.vers th{text-align:right;font-size:12.5px;color:var(--muted);font-weight:700;padding:6px 8px;border-bottom:1.5px solid var(--line)}
+.vers td{padding:9px 8px;border-bottom:1px solid #eef0ea;vertical-align:middle}
+.vers td.no{font:700 17px "Frank Ruhl Libre",serif;color:var(--navy);width:48px;text-align:center}
+.vers .nm{font-weight:700;color:var(--ink)}
+.vers .ren{border:0;background:none;color:var(--muted);cursor:pointer;font-size:14px;padding:2px 6px;border-radius:6px}
+.vers .ren:hover{background:#eef1f6;color:var(--navy)}
+.vers input.nmi{width:100%;max-width:340px;padding:5px 8px;border:1.5px solid var(--navy);border-radius:8px}
+.vers .dl a{display:inline-block;font-size:12.5px;padding:3px 8px;border:1px solid var(--line);border-radius:7px;color:var(--navy);text-decoration:none;margin:2px 0 2px 4px;white-space:nowrap}
+.vers .dl a:hover{border-color:var(--navy)}
+.vers .when{color:var(--muted);font-size:13px;white-space:nowrap}
+.vers tr.pub td{background:#f3f6fc}
+@media (max-width:700px){.vers .when{display:none}}
+.vtag{font-weight:700;color:var(--green)}
+
+/* חלון "גרסה חדשה מוכנה" */
+.modal{position:fixed;inset:0;background:rgba(0,16,48,.55);display:grid;place-items:center;z-index:50;padding:16px;animation:fade .2s ease}
+.modal .box{background:#fff;border-radius:18px;max-width:460px;width:100%;padding:28px 26px 22px;text-align:center;animation:pop .25s ease}
+.modal .big{width:58px;height:58px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:30px;margin:0 auto 12px}
+.modal h3{font:700 24px "Frank Ruhl Libre",serif;color:var(--navy);margin:0 0 6px}
+.modal p{color:var(--muted);margin:0 0 16px}
+.modal .files{justify-content:center}
+.modal .act{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{transform:scale(.92);opacity:0}}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <img src="logo.svg" alt="">
+  <h1>הערות ותיקונים לחוברת</h1>
+  <a class="btn btn-light btn-sm" href="/admin">חזרה לדף הניהול</a>
+</div></header>
+
+<main class="wrap">
+  <div id="login" class="card" hidden>
+    <p>יש להיכנס תחילה לדף הניהול.</p>
+    <a class="btn btn-primary" href="/admin">כניסה לדף הניהול</a>
+  </div>
+
+  <div id="app" hidden>
+    <div class="banner" id="notConfigured" hidden>הסוכן עדיין לא הוגדר באתר. ההערות נשמרות, ואפשר לשלוח אותן לסוכן אחרי ההגדרה (ראה README).</div>
+
+    <section class="card">
+      <h2>הערה חדשה לסוכן</h2>
+      <form id="form">
+        <div class="row">
+          <label>על איזו גרסה
+            <select id="target"></select>
+          </label>
+          <label>על בסיס
+            <select id="base"><option value="">החוברת הנוכחית באתר</option></select>
+          </label>
+        </div>
+        <textarea id="text" placeholder="כתבו כאן את ההערות והתיקונים. אפשר כמה הערות יחד - הסוכן יפרק אותן לרשימה מסודרת.&#10;אפשר להדביק כאן מלל וצילומי מסך (Ctrl+V)."></textarea>
+        <div class="drop" id="drop">
+          <div class="thumbs" id="thumbs"></div>
+          <span class="hint">גררו לכאן תמונות, הדביקו צילום מסך בתיבת הטקסט, או</span>
+          <label class="btn btn-light btn-sm">צירוף תמונות<input type="file" id="file" accept="image/*" multiple hidden></label>
+        </div>
+        <div class="actions">
+          <button class="btn btn-green" id="send" type="submit">שליחה לסוכן</button>
+          <span class="msg" id="msg"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="card vers" id="versCard" hidden>
+      <h2>כל הגרסאות</h2>
+      <table><thead><tr><th>מס'</th><th>שם הגרסה</th><th class="when">נוצרה</th><th>מצב</th><th>הורדה</th></tr></thead><tbody id="vers"></tbody></table>
+    </section>
+
+    <div class="list" id="list"></div>
+  </div>
+</main>
+
+<div class="modal" id="modal" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <div class="big">✓</div>
+    <h3 id="mTitle">גרסה חדשה מוכנה</h3>
+    <p id="mText"></p>
+    <div class="files" id="mFiles"></div>
+    <div class="act">
+      <button class="btn btn-primary" id="mShow" type="button">לפרטים ולאישור</button>
+      <button class="btn btn-light" id="mClose" type="button">סגירה</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var API = '/api/admin/notes';
+  var SEEN = 'lh_seen_ready';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var images = [];          // [{name, data}]
+  var notes = [];
+  var timer = null;
+
+  var STATUS = {
+    received: ['נשמרה, טרם נשלחה', 'muted'], queued: ['נשלחה לסוכן', ''], working: ['בעבודה', ''],
+    ready: ['טיוטה מוכנה', 'ready'], no_change: ['לא נדרשו שינויים', 'muted'], error: ['שגיאה', 'error'],
+    published: ['פורסם באתר', 'published'], discarded: ['בוטל', 'muted'], continued: ['הומשך בהערה מאוחרת', 'muted']
+  };
+  var STAGES = [
+    ['queued', 'נשלח לסוכן'], ['reading', 'קריאת ההערות והתמונות'], ['planning', 'פירוק לרשימת תיקונים'],
+    ['editing', 'ביצוע התיקונים'], ['building', 'בניית החוברת ובדיקה'], ['publishing', 'הכנת הטיוטה']
+  ];
+  var PDF = { 'hoveret.pdf': 'עיצוב רגיל', 'hoveret-yokra.pdf': 'עיצוב מהודר', 'hoveret-yokra-bayit.pdf': 'מהודר - הדפסה ביתית' };
+  var ACTIVE = { received: 1, queued: 1, working: 1 };
+
+  function api(url, opts) {
+    opts = opts || {};
+    opts.credentials = 'same-origin';
+    return fetch(url, opts).then(function (r) {
+      if (r.status === 401 || r.status === 403) { $('app').hidden = true; $('login').hidden = false; throw new Error('unauthorized'); }
+      return r.json();
+    });
+  }
+
+  // ---------- תמונות: הדבקה, גרירה, בחירה ----------
+  function addFile(f) {
+    if (!f || !/^image\//.test(f.type)) return;
+    if (images.length >= 12) { say('אפשר לצרף עד 12 תמונות', 'err'); return; }
+    var rd = new FileReader();
+    rd.onload = function () {
+      shrink(rd.result, f.size, function (data) {
+        images.push({ name: f.name || 'image', data: data });
+        drawThumbs();
+      });
+    };
+    rd.readAsDataURL(f);
+  }
+  // תמונה גדולה מוקטנת בדפדפן (עד 2400 פיקסלים, JPEG) - כדי שתישלח מהר
+  function shrink(dataUrl, size, cb) {
+    var img = new Image();
+    img.onload = function () {
+      var max = 2400, w = img.naturalWidth, h = img.naturalHeight;
+      if (size < 1.5e6 && w <= max && h <= max && !/^data:image\/(heic|bmp|tiff)/.test(dataUrl)) return cb(dataUrl);
+      var k = Math.min(1, max / Math.max(w, h));
+      var c = document.createElement('canvas');
+      c.width = Math.round(w * k); c.height = Math.round(h * k);
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL('image/jpeg', 0.88));
+    };
+    img.onerror = function () { cb(dataUrl); };
+    img.src = dataUrl;
+  }
+  function drawThumbs() {
+    $('thumbs').innerHTML = images.map(function (im, i) {
+      return '<div class="thumb"><img src="' + im.data + '" alt=""><button type="button" data-i="' + i + '" title="הסרה">×</button></div>';
+    }).join('');
+  }
+  $('thumbs').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-i]'); if (!b) return;
+    images.splice(Number(b.dataset.i), 1); drawThumbs();
+  });
+  $('text').addEventListener('paste', function (e) {
+    var items = (e.clipboardData && e.clipboardData.items) || [];
+    var got = false;
+    for (var i = 0; i < items.length; i++) if (items[i].kind === 'file' && /^image\//.test(items[i].type)) { addFile(items[i].getAsFile()); got = true; }
+    if (got && !(e.clipboardData.getData('text') || '').trim()) e.preventDefault();
+  });
+  ['dragenter', 'dragover'].forEach(function (ev) { $('drop').addEventListener(ev, function (e) { e.preventDefault(); $('drop').classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { $('drop').addEventListener(ev, function (e) { e.preventDefault(); $('drop').classList.remove('over'); }); });
+  $('drop').addEventListener('drop', function (e) { [].forEach.call(e.dataTransfer.files || [], addFile); });
+  $('text').addEventListener('drop', function (e) { if (e.dataTransfer.files.length) { e.preventDefault(); [].forEach.call(e.dataTransfer.files, addFile); } });
+  $('file').addEventListener('change', function () { [].forEach.call(this.files, addFile); this.value = ''; });
+
+  function say(t, cls) { $('msg').textContent = t || ''; $('msg').className = 'msg ' + (cls || ''); }
+
+  // ---------- שליחה ----------
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var text = $('text').value.trim();
+    if (!text && !images.length) { say('כתבו הערה או צרפו תמונה', 'err'); return; }
+    $('send').disabled = true; say('שולח...');
+    api(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: text, target: $('target').value, base_id: $('base').value || null, images: images }) })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.error || 'error');
+        $('text').value = ''; images = []; drawThumbs(); $('base').value = '';
+        say(r.sent ? 'ההערה נשלחה לסוכן. אפשר לעקוב אחרי ההתקדמות למטה.' : 'ההערה נשמרה, אך לא נשלחה לסוכן (' + (r.error || '') + ').', r.sent ? 'ok' : 'err');
+        load();
+      })
+      .catch(function (err) { if (err.message !== 'unauthorized') say('השליחה נכשלה: ' + err.message, 'err'); })
+      .then(function () { $('send').disabled = false; });
+  });
+
+  // ---------- תצוגה ----------
+  function progressOf(n) { try { return JSON.parse(n.progress || '{}') || {}; } catch (e) { return {}; } }
+  function stageIndex(n) {
+    if (n.status === 'received') return -1;
+    if (n.status === 'queued') return 0;
+    var p = progressOf(n), i = STAGES.map(function (s) { return s[0]; }).indexOf(p.stage);
+    if (n.status === 'working') return i < 0 ? 1 : i;
+    if (n.status === 'error') return i < 0 ? 1 : i;
+    return STAGES.length;                       // הסתיים
+  }
+  function stagesHtml(n) {
+    var cur = stageIndex(n), err = n.status === 'error';
+    var rows = STAGES.map(function (s, i) {
+      var cls = i < cur ? 'done' : i === cur ? (err ? 'fail' : 'cur') : '';
+      var ic = cls === 'done' ? '<span class="chk">✓</span>' : cls === 'cur' ? '<span class="spin"></span>' : cls === 'fail' ? '<span class="x">!</span>' : '<span class="dot"></span>';
+      return '<li class="' + cls + '"><span class="ic">' + ic + '</span>' + s[1] + '</li>';
+    });
+    var fin = cur >= STAGES.length;
+    rows.push('<li class="' + (fin ? 'done' : '') + '"><span class="ic">' + (fin ? '<span class="chk">✓</span>' : '<span class="dot"></span>') + '</span>' +
+      (n.status === 'no_change' ? 'הסתיים - ללא שינויים' : 'גרסה חדשה מוכנה') + '</li>');
+    return '<ul class="stages">' + rows.join('') + '</ul>';
+  }
+  function itemsHtml(n) {
+    var items = progressOf(n).items || [];
+    if (!items.length) {
+      return ACTIVE[n.status] ? '<p class="sec" style="margin-top:12px">רשימת התיקונים תופיע כאן ברגע שהסוכן יפרק את ההערה.</p>' : '';
+    }
+    var done = items.filter(function (i) { return i.status === 'done'; }).length;
+    return '<p class="sec" style="margin-top:14px">רשימת התיקונים (' + done + ' מתוך ' + items.length + ' בוצעו)</p><ol class="items">' +
+      items.map(function (it) {
+        var st = it.status;
+        if (st === 'working' && !ACTIVE[n.status]) st = 'pending';
+        var ic = st === 'done' ? '<span class="chk">✓</span>' : st === 'working' ? '<span class="spin"></span>' : st === 'skipped' ? '<span class="skp">–</span>' : '<span class="dot"></span>';
+        return '<li class="' + st + '"><span class="ic">' + ic + '</span><span class="tx"><span class="t">' + esc(it.text) + '</span>' +
+          (it.note ? '<span class="nt">' + esc(it.note) + '</span>' : '') + '</span></li>';
+      }).join('') + '</ol>';
+  }
+  function resultFiles(n) {
+    return (n.files || []).filter(function (f) { return f.kind === 'result'; });
+  }
+  function filesHtml(n, cls) {
+    return resultFiles(n).map(function (f) {
+      return '<a class="btn ' + (cls || 'btn-light') + ' btn-sm" href="' + API + '?file=' + f.id + '&download=1">⬇ ' + esc(PDF[f.name] || f.name) + '</a>';
+    }).join('');
+  }
+  function noteHtml(n) {
+    var st = STATUS[n.status] || [n.status, ''];
+    var live = !!ACTIVE[n.status] && n.status !== 'received';
+    var imgs = (n.files || []).filter(function (f) { return f.kind === 'image'; });
+    var d = new Date(n.created_at);
+    var foot = [];
+    if (n.status === 'ready') {
+      foot.push('<button class="btn btn-green btn-sm" data-act="publish" data-id="' + n.id + '">אישור ופרסום באתר</button>');
+      foot.push('<button class="btn btn-light btn-sm" data-act="more" data-id="' + n.id + '">תיקון נוסף לטיוטה זו</button>');
+      foot.push('<button class="btn btn-red btn-sm" data-act="discard" data-id="' + n.id + '">ביטול הטיוטה</button>');
+    }
+    if (n.status === 'error' || n.status === 'received') foot.push('<button class="btn btn-primary btn-sm" data-act="retry" data-id="' + n.id + '">' + (n.status === 'error' ? 'ניסיון חוזר' : 'שליחה לסוכן') + '</button>');
+    if (n.run_url) foot.push('<span class="sp"></span><a class="run" href="' + esc(n.run_url) + '" target="_blank" rel="noopener">יומן הריצה</a>');
+
+    return '<article class="note ' + (live ? 'live' : '') + (n.status === 'ready' ? ' ready' : '') + (n.status === 'error' ? ' error' : '') + '" id="n' + n.id + '">' +
+      '<div class="nh"><b>הערה ' + n.id + '</b>' + (n.version_no ? '<span class="vtag">גרסה ' + n.version_no + ' · ' + esc(n.version_name) + '</span>' : '') + '<span class="meta">' + d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) +
+      (n.created_by ? ' · ' + esc(n.created_by) : '') + (n.base_id ? ' · המשך להערה ' + n.base_id : '') + '</span><span class="sp"></span>' +
+      '<span class="badge ' + st[1] + '">' + (live ? '<span class="spin lg"></span>' : '') + st[0] + '</span></div>' +
+      '<div class="nb"><div>' +
+        '<p class="sec">ההערה</p><div class="orig">' + (esc(n.text) || '<span style="color:var(--muted)">(תמונות בלבד)</span>') + '</div>' +
+        (imgs.length ? '<div class="orig-imgs">' + imgs.map(function (f) { return '<a href="' + API + '?file=' + f.id + '" target="_blank"><img src="' + API + '?file=' + f.id + '" alt=""></a>'; }).join('') + '</div>' : '') +
+        itemsHtml(n) +
+        (n.summary && !ACTIVE[n.status] ? '<p class="sec" style="margin-top:14px">סיכום הסוכן</p><div class="summary">' + esc(n.summary) + '</div>' : '') +
+        (resultFiles(n).length ? '<div class="files">' + filesHtml(n) + '</div>' : '') +
+      '</div><div><p class="sec">שלבי העבודה</p>' + stagesHtml(n) + '</div></div>' +
+      (foot.length ? '<div class="nf">' + foot.join('') + '</div>' : '') +
+      '</article>';
+  }
+  var versions = [];
+  var renaming = null;
+  function versionsHtml() {
+    return versions.map(function (v) {
+      var st = STATUS[v.status] || [v.status, ''];
+      var label = v.status === 'continued' ? 'הוחלפה בגרסה מאוחרת' : st[0];
+      var d = new Date(v.created_at);
+      var name = renaming === v.id
+        ? '<input class="nmi" data-ren="' + v.id + '" maxlength="80" value="' + esc(v.version_name) + '">'
+        : '<span class="nm">' + esc(v.version_name) + '</span> <button class="ren" type="button" data-ren-btn="' + v.id + '" title="שינוי שם">✎</button>';
+      return '<tr class="' + (v.status === 'published' ? 'pub' : '') + '"><td class="no">' + v.version_no + '</td><td>' + name +
+        '<div style="font-size:12px;color:var(--muted)">הערה ' + v.id + '</div></td>' +
+        '<td class="when">' + d.toLocaleDateString('he-IL') + '</td><td><span class="badge ' + st[1] + '">' + label + '</span></td>' +
+        '<td class="dl">' + resultFiles(v).map(function (f) { return '<a href="' + API + '?file=' + f.id + '&download=1">' + esc(PDF[f.name] || f.name) + '</a>'; }).join('') + '</td></tr>';
+    }).join('');
+  }
+  function renderVersions() {
+    $('versCard').hidden = !versions.length;
+    $('vers').innerHTML = versionsHtml();
+    var inp = document.querySelector('input[data-ren]');
+    if (inp) { inp.focus(); inp.select(); }
+  }
+  function saveName(id, name) {
+    name = name.replace(/\s+/g, ' ').trim();
+    renaming = null;
+    var v = versions.filter(function (x) { return x.id === id; })[0];
+    if (!name || (v && v.version_name === name)) { renderVersions(); return; }
+    if (v) v.version_name = name;
+    notes.forEach(function (n) { if (n.id === id) n.version_name = name; });
+    renderVersions(); render();
+    api(API + '?action=rename&id=' + id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name }) })
+      .then(function (r) { if (!r.ok) alert('שינוי השם נכשל'); load(); });
+  }
+  $('vers').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ren-btn]'); if (!b) return;
+    renaming = Number(b.dataset.renBtn); renderVersions();
+  });
+  $('vers').addEventListener('keydown', function (e) {
+    var inp = e.target.closest('input[data-ren]'); if (!inp) return;
+    if (e.key === 'Enter') saveName(Number(inp.dataset.ren), inp.value);
+    if (e.key === 'Escape') { renaming = null; renderVersions(); }
+  });
+  $('vers').addEventListener('focusout', function (e) {
+    var inp = e.target.closest('input[data-ren]'); if (inp && renaming) saveName(Number(inp.dataset.ren), inp.value);
+  });
+
+  function render() {
+    $('list').innerHTML = notes.length ? notes.map(noteHtml).join('') : '<div class="card empty">עדיין אין הערות.</div>';
+    var open = notes.filter(function (n) { return n.status === 'ready'; });
+    var cur = $('base').value;
+    $('base').innerHTML = '<option value="">החוברת הנוכחית באתר</option>' + open.map(function (n) {
+      return '<option value="' + n.id + '">המשך לטיוטה של הערה ' + n.id + '</option>';
+    }).join('');
+    $('base').value = open.some(function (n) { return String(n.id) === cur; }) ? cur : '';
+  }
+
+  // ---------- חלון "גרסה חדשה מוכנה" ----------
+  var modalQueue = [], modalNote = null;
+  function seenList() { try { return JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch (e) { return []; } }
+  function markSeen(id) { var s = seenList(); if (s.indexOf(id) < 0) { s.push(id); localStorage.setItem(SEEN, JSON.stringify(s.slice(-200))); } }
+  function checkReady() {
+    var seen = seenList();
+    notes.forEach(function (n) {
+      if (n.status === 'ready' && seen.indexOf(n.id) < 0 && modalQueue.indexOf(n.id) < 0 && (!modalNote || modalNote.id !== n.id)) modalQueue.push(n.id);
+    });
+    showNext();
+  }
+  function showNext() {
+    if (!$('modal').hidden || !modalQueue.length) return;
+    var id = modalQueue.shift();
+    modalNote = notes.filter(function (n) { return n.id === id; })[0];
+    if (!modalNote) return showNext();
+    var items = progressOf(modalNote).items || [];
+    $('mTitle').textContent = 'גרסה חדשה מוכנה' + (modalNote.version_no ? ' - גרסה ' + modalNote.version_no : '');
+    $('mText').textContent = (modalNote.version_name ? '"' + modalNote.version_name + '". ' : '') + 'הסוכן סיים לטפל בהערה ' + modalNote.id + (items.length ? ' (' + items.filter(function (i) { return i.status === 'done'; }).length + ' תיקונים בוצעו)' : '') + '. הטיוטה מחכה לבדיקה ולאישור.';
+    $('mFiles').innerHTML = filesHtml(modalNote, 'btn-light');
+    $('modal').hidden = false;
+    markSeen(modalNote.id);
+  }
+  function closeModal() { $('modal').hidden = true; setTimeout(showNext, 300); }
+  $('mClose').addEventListener('click', closeModal);
+  $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) closeModal(); });
+  $('mShow').addEventListener('click', function () {
+    var id = modalNote && modalNote.id; closeModal();
+    var el = id && $('n' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });
+
+  // ---------- פעולות ----------
+  $('list').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act]'); if (!b) return;
+    var id = b.dataset.id, act = b.dataset.act;
+    if (act === 'more') {
+      $('base').value = id; $('text').focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      say('ההערה הבאה תתווסף לטיוטה של הערה ' + id + '.', 'ok'); return;
+    }
+    if (act === 'publish' && !confirm('לפרסם את הטיוטה באתר? היא תחליף את החוברת הנוכחית (האתר מתעדכן תוך כמה דקות).')) return;
+    if (act === 'discard' && !confirm('לבטל את הטיוטה?')) return;
+    b.disabled = true;
+    api(API + '?action=' + act + '&id=' + id, { method: 'POST' })
+      .then(function (r) { if (!r.ok) alert('הפעולה נכשלה: ' + (r.detail || r.error)); load(); })
+      .catch(function () { b.disabled = false; });
+  });
+
+  // ---------- טעינה ומעקב ----------
+  function load() {
+    clearTimeout(timer);
+    return api(API).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      $('login').hidden = true; $('app').hidden = false;
+      $('notConfigured').hidden = !!r.configured;
+      if (!$('target').options.length)
+        $('target').innerHTML = Object.keys(r.targets).map(function (k) { return '<option value="' + k + '">' + esc(r.targets[k]) + '</option>'; }).join('');
+      notes = r.notes;
+      versions = r.versions || [];
+      render();
+      if (renaming === null) renderVersions();
+      checkReady();
+      var busy = notes.some(function (n) { return n.status === 'queued' || n.status === 'working'; });
+      timer = setTimeout(load, busy ? 4000 : 30000);
+    }).catch(function (err) {
+      if (err.message !== 'unauthorized') timer = setTimeout(load, 15000);
+    });
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+  load();
+})();
+</script>
+</body>
+</html>

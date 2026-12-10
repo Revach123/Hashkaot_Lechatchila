@@ -1,0 +1,90 @@
+# סוכן העריכה של החוברת: מופעל מיד כשנשלחת הערה מדף "השארת הערות ותיקונים" באתר
+# (repository_dispatch: booklet-note), מבצע את התיקונים עם Claude Code, בונה את ה-PDF,
+# פותח בקשת מיזוג ומחזיר טיוטה לאתר. פירוט: functions/api/_notes.js, booklet/agent/.
+#
+# סודות נדרשים (Settings -> Secrets and variables -> Actions):
+#   SITE_AGENT_TOKEN          - אותו ערך כמו AGENT_TOKEN ב-Cloudflare
+#   ANTHROPIC_API_KEY         - מפתח API של Anthropic  (או במקומו: CLAUDE_CODE_OAUTH_TOKEN)
+# משתנה (לא חובה): SITE_URL - ברירת מחדל https://lehathila.com
+
+name: סוכן החוברת
+
+on:
+  repository_dispatch:
+    types: [booklet-note]
+  workflow_dispatch:
+    inputs:
+      note_id:
+        description: "מספר ההערה (להרצה חוזרת ידנית)"
+        required: true
+
+concurrency:
+  group: booklet-agent
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NOTE_ID: ${{ github.event.client_payload.id || inputs.note_id }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://lehathila.com' }}
+      SITE_AGENT_TOKEN: ${{ secrets.SITE_AGENT_TOKEN }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: git
+        run: |
+          git config user.name "booklet-agent"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: קבלת ההערה
+        id: note
+        run: node booklet/agent/agent.mjs fetch
+
+      - name: התקנת כלים
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+          npm install -g @anthropic-ai/claude-code
+          mkdir -p agent-output
+
+      - name: ביצוע התיקונים (Claude Code)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ] && [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+            echo "חסר הסוד ANTHROPIC_API_KEY (או CLAUDE_CODE_OAUTH_TOKEN)"; exit 1
+          fi
+          claude -p "$(cat agent-input/prompt.md)" \
+            --model opus \
+            --permission-mode acceptEdits \
+            --allowedTools "Read" "Edit" "Write" "Glob" "Grep" \
+              "Bash(node booklet/build.js:*)" "Bash(node booklet/agent/progress.mjs)" "Bash(cp agent-input/:*)" "Bash(ls:*)" \
+            < /dev/null | tee agent-input/claude-output.txt
+
+      - name: בנייה סופית
+        run: node booklet/build.js
+
+      - name: טיוטה ובקשת מיזוג
+        env:
+          BRANCH: ${{ steps.note.outputs.branch }}
+          BASE_PR: ${{ steps.note.outputs.base_pr }}
+        run: node booklet/agent/agent.mjs finish
+
+      - name: דיווח על שגיאה
+        if: failure()
+        run: node booklet/agent/agent.mjs fail
