@@ -1,14 +1,15 @@
 // /api/admin/notes - הערות ותיקונים לחוברת (notes.html). מוגן כמו דף הניהול - ראה _auth.js, ומהלך הסוכן - ../_notes.js
 //   GET                         - ההערות האחרונות והקבצים שלהן
 //   GET ?file=ID                - תמונה מצורפת / PDF של טיוטה (&download=1 להורדה)
-//   POST {text, target, base_id, images:[{name, data:"data:image/...;base64,..."}]} - הערה חדשה, נשלחת מיד לסוכן
-//   POST ?action=publish&id=N   - אישור: מיזוג הטיוטה לאתר
-//   POST ?action=discard&id=N   - ביטול הטיוטה
+//   POST {text, target, base_id, notify_email, images:[{name, data:"data:image/...;base64,..."}]} - הערה חדשה, נשלחת לסוכן
+//        notify_email: לאן לשלוח מייל כשהגרסה מוכנה (ריק = בלי מייל)
+//   POST ?action=publish&id=N   - אישור: מיזוג הטיוטה לאתר (בלי GH_TOKEN - נרשם, והסוכן ממזג בריצה הבאה)
+//   POST ?action=discard&id=N   - ביטול הטיוטה (כנ"ל)
 //   POST ?action=retry&id=N     - שליחה חוזרת לסוכן
 //   POST ?action=rename&id=N {name} - שינוי שם הגרסה
 import { json, getDb } from "../_lib.js";
 import { adminAuth, nowIso } from "./_auth.js";
-import { ensureNoteTables, saveFile, readFile, filesOf, dispatchNote, gh, agentConfigured, TARGETS } from "../_notes.js";
+import { ensureNoteTables, saveFile, readFile, filesOf, dispatchNote, gh, agentConfigured, agentMode, canUseGithub, TARGETS, DEFAULT_NOTIFY } from "../_notes.js";
 
 const NO_STORE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 const MAX_IMAGES = 12, MAX_IMAGE = 4 * 1024 * 1024, MAX_TEXT = 20000;
@@ -52,7 +53,7 @@ export async function onRequest({ request, env }) {
       const ids = [...new Set([...results.map((n) => n.id), ...vers.map((v) => v.id)])];
       const files = await filesOf(env, ids);
       for (const n of [...results, ...vers]) n.files = files.filter((f) => f.note_id === n.id);
-      return json({ ok: true, notes: results, versions: vers, configured: agentConfigured(env), targets: TARGETS, user: auth.user }, 200, NO_STORE);
+      return json({ ok: true, notes: results, versions: vers, configured: agentConfigured(env), mode: agentMode(env), instant_publish: canUseGithub(env), default_notify: DEFAULT_NOTIFY, targets: TARGETS, user: auth.user }, 200, NO_STORE);
     }
 
     if (request.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405, NO_STORE);
@@ -76,7 +77,13 @@ export async function onRequest({ request, env }) {
         return json({ ok: true, name }, 200, NO_STORE);
       }
       if (!note.pr) return json({ ok: false, error: "no_draft" }, 400, NO_STORE);
-      if (!agentConfigured(env)) return json({ ok: false, error: "agent_not_configured" }, 503, NO_STORE);
+      if ((action === "publish" || action === "discard") && !canUseGithub(env)) {
+        // בלי GH_TOKEN: הבקשה נרשמת, והסוכן מבצע אותה בריצה הבאה
+        if (note.status !== "ready") return json({ ok: false, error: "not_ready" }, 400, NO_STORE);
+        const st = action === "publish" ? "publish_requested" : "discard_requested";
+        await db.prepare(`UPDATE booklet_notes SET status = ?, decided_by = ?, updated_at = ? WHERE id = ?`).bind(st, auth.user, nowIso(), id).run();
+        return json({ ok: true, waiting: true }, 200, NO_STORE);
+      }
 
       if (action === "publish") {
         const r = await gh(env, "PUT", `/pulls/${note.pr}/merge`, { merge_method: "squash", commit_title: `חוברת: תיקונים לפי הערה ${id}` });
@@ -100,12 +107,14 @@ export async function onRequest({ request, env }) {
     const images = Array.isArray(body.images) ? body.images.slice(0, MAX_IMAGES) : [];
     if (!text && !images.length) return json({ ok: false, error: "empty" }, 400, NO_STORE);
     const target = TARGETS[body.target] ? body.target : "all";
+    const notify = String(body.notify_email || "").trim().toLowerCase().slice(0, 120);
+    if (notify && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(notify)) return json({ ok: false, error: "bad_email" }, 400, NO_STORE);
 
-    // המשך לטיוטה קיימת (שעוד לא פורסמה / בוטלה)
+    // המשך להערה קודמת: טיוטה מוכנה, או הערה שעוד ממתינה / בעבודה (הסוכן מטפל לפי הסדר, כך שהיא תהיה מוכנה קודם)
     let baseId = null;
     if (body.base_id) {
-      const base = await db.prepare(`SELECT id, status, branch FROM booklet_notes WHERE id = ?`).bind(Number(body.base_id)).first();
-      if (base && base.branch && base.status === "ready") baseId = base.id;
+      const base = await db.prepare(`SELECT id, status FROM booklet_notes WHERE id = ?`).bind(Number(body.base_id)).first();
+      if (base && ["ready", "queued", "working", "received"].includes(base.status)) baseId = base.id;
     }
 
     const decoded = [];
@@ -118,8 +127,8 @@ export async function onRequest({ request, env }) {
       decoded.push({ name: `image-${i + 1}.${ext}`, mime: m[1], bytes });
     }
 
-    const res = await db.prepare(`INSERT INTO booklet_notes (created_at, created_by, text, target, base_id, status, updated_at) VALUES (?,?,?,?,?,?,?)`)
-      .bind(nowIso(), auth.user, text, target, baseId, "received", nowIso()).run();
+    const res = await db.prepare(`INSERT INTO booklet_notes (created_at, created_by, text, target, base_id, status, updated_at, notify_email) VALUES (?,?,?,?,?,?,?,?)`)
+      .bind(nowIso(), auth.user, text, target, baseId, "received", nowIso(), notify || null).run();
     const noteId = res.meta.last_row_id;
     for (const d of decoded) await saveFile(env, noteId, "image", d.name, d.mime, d.bytes);
 

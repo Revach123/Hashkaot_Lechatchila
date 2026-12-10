@@ -37,43 +37,57 @@
   `node booklet/build.js` - בונה את שתי הגרסאות (דורש Playwright עם Chromium; `--preview` שומר גם תמונה של כל עמוד ב-`booklet/preview/`). הסקריפט מזהיר אם טקסט גולש מעמוד.
 
 ## סוכן העריכה של החוברת ("השארת הערות ותיקונים")
-בדף הניהול, הכפתור **"השארת הערות ותיקונים"** פותח את `/notes` (`notes.html`): כותבים הערות לחוברת, מדביקים מלל וצילומי מסך (Ctrl+V), גוררים או מצרפים תמונות, ושולחים. ההערה מגיעה מיד לסוכן, שמבצע אותה ומכין גרסה חדשה של החוברת.
+בדף הניהול, הכפתור **"השארת הערות ותיקונים"** פותח את `/notes` (`notes.html`).
 
-- **התקדמות בזמן אמת:** הסוכן מפרק את ההערה לרשימה ממוספרת של תיקונים. הדף מציג את שלבי העבודה ואת הסעיפים, עם ספינר ליד הסעיף שבעבודה.
-- **סיום:** קופץ חלון "גרסה חדשה מוכנה", גם בדף הניהול, עם הורדת ה-PDF של כל הגרסאות.
-- **החלטה על הטיוטה:**
-  - **אישור ופרסום באתר:** ממזג ל-main, והאתר מתעדכן.
-  - **תיקון נוסף לטיוטה זו:** הערה המשכית על אותה טיוטה.
-  - **ביטול הטיוטה.**
-- **כל הגרסאות:** כל טיוטה נשמרת לתמיד עם מספר רץ ושם. את השם נותן הסוכן, ואפשר לשנות אותו (✎). כל הגרסאות זמינות להורדה בטבלה "כל הגרסאות", גם אלה שבוטלו.
+**כתיבת הערה:**
+- כותבים הערות לחוברת ומצרפים מלל ותמונות: הדבקה (Ctrl+V), גרירה או צירוף.
+- בוחרים **"על איזו גרסה"**: החוברת שבאתר, או המשך להערה פתוחה (ברירת המחדל היא ההערה הפתוחה האחרונה).
+- אפשר להוסיף הערות גם כשהסוכן עובד על הקודמת. הן נכנסות לתור ומטופלות לפי הסדר.
+- **מספור:** כל הערה מקבלת מספר (#12), וכל סעיף בה מספר משנה (12.1, 12.2...).
+  - הכפתור "↩ הערה על הערה זו" ליד כל הערה, וה-"↩" ליד כל סעיף, פותחים הערה חדשה שמפנה אליהם.
+  - הסוכן מקבל את ההערות הקודמות, כדי להבין את ההפניות.
+- ליד כל הערה מופיע מי כתב אותה, ומי אישר או ביטל אותה.
+- **מייל:** ברירת המחדל היא "שלח לי מייל כשהגרסה החדשה מוכנה", לכתובת a033065323@gmail.com (אפשר לשנות). המייל נשלח עם קובצי ה-PDF של הגרסה מצורפים, מ-`admin@lehathila.com` דרך CloudMailin.
 
-**איך זה עובד:**
-1. ההערה והתמונות נשמרות ב-D1 (הטבלאות `booklet_notes`, `booklet_files`, `booklet_file_chunks`; נוצרות אוטומטית).
-2. נשלח ל-GitHub אירוע `repository_dispatch` שמפעיל את `.github/workflows/booklet-agent.yml`.
-3. שם Claude Code מקבל את ההוראות ב-`booklet/agent/PROMPT.md`:
-   - עורך את `booklet/src`
-   - בונה ובודק את ה-PDF
-   - מדווח התקדמות דרך `booklet/agent/progress.mjs`
-4. `booklet/agent/agent.mjs`:
-   - שומר את השינוי בענף `booklet-note-N` ופותח PR
-   - מעלה את ה-PDF לאתר
-5. הצד של השרת: `functions/api/admin/notes.js` (לדף), `functions/api/agent/notes.js` (לסוכן) ו-`functions/api/_notes.js`.
+**מעקב בזמן אמת:** הדף מציג את שלבי העבודה ואת רשימת התיקונים, עם ספינר ליד מה שבעבודה. בסיום קופץ חלון "גרסה חדשה מוכנה", גם בדף הניהול.
 
-**הגדרה (פעם אחת):**
-1. **GitHub → Settings → Secrets and variables → Actions → New repository secret:**
-   - `ANTHROPIC_API_KEY`: מפתח API מ-console.anthropic.com. אפשר במקומו `CLAUDE_CODE_OAUTH_TOKEN` (נוצר בפקודה `claude setup-token`, למנוי Claude).
-   - `SITE_AGENT_TOKEN`: מחרוזת אקראית ארוכה (40 תווים ומעלה).
-2. **GitHub → Settings → Developer settings → Fine-grained tokens:** טוקן למאגר הזה בלבד, עם הרשאות **Contents: Read and write** ו-**Pull requests: Read and write**.
-3. **Cloudflare Pages → הפרויקט → Settings → Variables and Secrets** (שני הסודות מסוג Secret):
-   - `GH_TOKEN`: הטוקן משלב 2.
-   - `AGENT_TOKEN`: אותו ערך בדיוק כמו `SITE_AGENT_TOKEN`.
+**החלטה על כל טיוטה:**
+- **אישור ופרסום באתר:** ממזג ל-main, והאתר מתעדכן.
+- **ביטול.**
 
-   אחר כך Deployments → Retry deployment.
+**כל הגרסאות** נשמרות לתמיד, עם מספר ושם שאפשר לשנות (✎), וזמינות להורדה.
 
-עד שההגדרה הושלמה, הדף מציג הודעה וההערות נשמרות. אחרי ההגדרה אפשר לשלוח אותן בכפתור "שליחה לסוכן".
-ריצה חוזרת ידנית: GitHub → Actions → "סוכן החוברת" → Run workflow, עם מספר ההערה.
+### איך הסוכן רץ
+יש שני מצבים, לפי המשתנה `AGENT_MODE` ב-Cloudflare.
 
-**עלות ומקום:** כל טיפול בהערה הוא ריצה של Claude Code, בעלות של בערך דולר עד כמה דולרים, לפי היקף ההערה. כל גרסה שומרת ב-D1 שלושה קובצי PDF, בערך 3MB.
+**`cloud` (ברירת המחדל), בלי חשבון API:**
+- משימה מתוזמנת ב-Claude Code בענן (על המנוי) בודקת את התור כל שעה, ומטפלת בהערות לפי `booklet/agent/SCHEDULED.md`.
+- ההערה מחכה לבדיקה הבאה, כלומר עד כשעה.
+- "אישור ופרסום" מתבצע:
+  - מיד, אם מוגדר `GH_TOKEN`.
+  - בבדיקה הבאה של הסוכן, אם לא מוגדר.
+
+**`actions`:**
+- GitHub Actions מריץ את `.github/workflows/booklet-agent.yml` מיד עם השליחה.
+- דורש בסודות של GitHub `ANTHROPIC_API_KEY` (או `CLAUDE_CODE_OAUTH_TOKEN`) ו-`SITE_AGENT_TOKEN`, וב-Cloudflare `GH_TOKEN`.
+
+**הקבצים:**
+- `booklet/agent/PROMPT.md`: ההוראות לסוכן.
+- `booklet/agent/agent.mjs`: הפקודות `next`, `fetch`, `finish`, `fail`, `publish`, `discard`.
+- `booklet/agent/progress.mjs`: דיווח התקדמות.
+- צד השרת: `functions/api/admin/notes.js` (לדף), `functions/api/agent/notes.js` (לסוכן), ו-`functions/api/_notes.js` (משותף, כולל המייל).
+- הנתונים נשמרים ב-D1, בטבלאות `booklet_notes`, `booklet_files` ו-`booklet_file_chunks` (נוצרות אוטומטית).
+
+### הגדרה (מצב cloud)
+1. **Cloudflare Pages → Settings → Variables and Secrets:**
+   - חובה: `AGENT_TOKEN` (Secret), מחרוזת אקראית ארוכה, 40 תווים ומעלה. אחר כך Retry deployment.
+   - רשות: `GH_TOKEN` (Secret), לפרסום מיידי. זה fine-grained token של GitHub למאגר הזה בלבד, עם הרשאות Contents ו-Pull requests ברמת Read and write.
+2. **סוד רשת בסביבת הענן "Hashkaot_Lechatchila":** לאתר `lehathila.com`, Bearer, עם אותו ערך כמו `AGENT_TOKEN`. הסוכן מקבל אותו אוטומטית, והערך לא נחשף בקוד.
+3. **המשימה המתוזמנת ב-Claude Code:** מפעילה סשן חדש בסביבה הזו, שמבצע את `booklet/agent/SCHEDULED.md`.
+
+**עלות ומקום:**
+- הסוכן רץ על מכסת המנוי, בלי חיוב נוסף.
+- כל גרסה שומרת ב-D1 בערך 3MB.
 
 ## צפייה ברישומים
 ב-D1 ← Console: `SELECT * FROM registrations ORDER BY id DESC;`
