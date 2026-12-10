@@ -40,6 +40,7 @@ span[dir=ltr],.ltr{unicode-bidi:isolate;white-space:nowrap}.ltr{direction:ltr}
 .folio b{font:900 15pt FRL,serif;color:var(--gold)}
 .folio i{display:block;width:10mm;height:.3mm;background:var(--gold)}
 .dark .folio{color:#b9c1d6}
+.folio.odd{left:auto;right:16mm}
 .body{position:absolute;top:20mm;bottom:22mm;left:18mm;right:20mm}
 
 /* כותרות פרק: פס ירוק עבה מעל, כותרת גדולה מיושרת לימין */
@@ -73,8 +74,7 @@ span[dir=ltr],.ltr{unicode-bidi:isolate;white-space:nowrap}.ltr{direction:ltr}
 .seal span em{display:block;font-style:normal;font:900 15pt/1.2 FRL,serif}
 
 /* ---------- מכתבים ---------- */
-.letter-wrap{position:relative;margin:0 auto}
-.letter-wrap::before{content:"";position:absolute;top:5mm;left:-5mm;right:5mm;bottom:-5mm;background:var(--navy)}
+.letter-wrap{position:relative;width:140mm;margin:0 auto}
 .letter-wrap img{position:relative;display:block;width:100%;height:auto;border:.25mm solid #d8d2c4}
 .warn{margin:10mm auto 0;padding:0 8mm;border-right:1.4mm solid var(--gold);font:700 11pt/1.55 FRL,serif;color:var(--navy);text-align:right}
 
@@ -96,6 +96,8 @@ span[dir=ltr],.ltr{unicode-bidi:isolate;white-space:nowrap}.ltr{direction:ltr}
 /* ---------- קריאה (עמוד כהה) ---------- */
 .dark{background:var(--navy);color:var(--cream)}
 .dark p{color:#e3e6ee}
+.dark .body>p{font-size:13.4pt;font-weight:700;line-height:1.6}
+.dark .body>p.emph{font-size:15pt}
 .cta{margin:7mm 0 7mm;padding:0}
 .cta .a{font:700 17pt/1.3 FRL,serif;color:var(--cream);display:block}
 .cta .b{font:900 52pt/1.02 FRL,serif;color:var(--gold-l);display:block;letter-spacing:-.6pt}
@@ -117,6 +119,9 @@ span[dir=ltr],.ltr{unicode-bidi:isolate;white-space:nowrap}.ltr{direction:ltr}
 .q>div{min-width:0}
 .q h3{font:700 12.2pt/1.4 FRL,serif;color:var(--navy);margin:0 0 1.4mm}
 .q p{margin:0 0 2mm}
+.disc{break-inside:avoid;border:.35mm solid var(--gold);border-right:1.4mm solid var(--gold);padding:3.5mm 4.5mm 2mm;margin:0 0 4mm}
+.disc p{font:500 9.8pt/1.5 FRL,serif;color:var(--navy);margin:0 0 2mm}
+.disc p:last-child{font-weight:700}
 .helpbox{break-inside:avoid;background:var(--green);color:#fff;padding:6mm 5.5mm 5mm;margin-top:2mm}
 .helpbox h4{font:900 15pt/1.25 FRL,serif;margin:0 0 2mm}
 .helpbox p{color:#eef3e6;text-align:right}
@@ -124,19 +129,22 @@ span[dir=ltr],.ltr{unicode-bidi:isolate;white-space:nowrap}.ltr{direction:ltr}
 
 /* ---------- כריכה אחורית ---------- */
 .back .h h2{font-size:40pt}
-.back .sub{font:400 13pt FRL,serif;color:#cfd6e6;margin:-2mm 0 0;text-align:right}
+.back .sub{font:700 15pt FRL,serif;color:#cfd6e6;margin:-2mm 0 0;text-align:right}
 .phone{margin-top:14mm}
 .phone small{display:block;font:500 11pt Heebo,sans-serif;color:var(--gold-l);letter-spacing:.4pt}
 .phone .num{display:block;direction:ltr;text-align:right;font:800 70pt/1.05 Heebo,sans-serif;color:var(--cream);letter-spacing:-1pt;white-space:nowrap;margin:1mm 0}
-.phone .ext{font:400 11pt FRL,serif;color:#cfd6e6}
+.phone .ext{font:700 13pt FRL,serif;color:#cfd6e6}
 .ways4{display:grid;grid-template-columns:1fr 1fr;margin-top:12mm;border-top:.35mm solid var(--gold)}
 .ways4>div{padding:6mm 0 6mm 6mm;border-bottom:.35mm solid var(--gold);position:relative}
 .ways4>div:nth-child(odd){padding:6mm 0 6mm 6mm;border-left:.35mm solid var(--gold)}
 .ways4>div:nth-child(even){padding:6mm 6mm 6mm 0}
 .ways4 b{display:block;font:900 17pt/1.25 FRL,serif;color:var(--gold-l);margin-bottom:1.5mm}
-.ways4 .d{display:block;font:400 11.4pt/1.5 FRL,serif;color:var(--cream)}
+.ways4 .d{display:block;font:700 13pt/1.5 FRL,serif;color:var(--cream)}
 .ways4 img{position:absolute;left:6mm;top:5mm;width:17mm;height:17mm;object-fit:contain;background:#fff;border-radius:50%}
 .ways4>div:nth-child(odd) img{left:6mm}
+.ways4>div:has(.ic),.ways4>div:has(img){padding-left:26mm!important}
+.ways4 .ic{position:absolute;left:6mm;top:5mm;width:17mm;height:17mm;border-radius:50%;background:#fff;display:grid;place-items:center}
+.ways4 .ic svg{width:9.5mm;height:9.5mm;fill:none;stroke:var(--navy);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .back .strip{position:absolute;left:0;right:0;bottom:0;height:50mm;background:var(--cream);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4mm}
 .back .strip img{width:84mm}
 .back .strip p{font:400 8.8pt FRL,serif;color:var(--soft);margin:0;text-align:center;max-width:160mm}
@@ -168,20 +176,21 @@ span[dir=ltr],.ltr{unicode-bidi:isolate;white-space:nowrap}.ltr{direction:ltr}
 <section class="page">
   <div class="bsd">בס"ד</div>
   <div class="body">
-    <div class="h"><h2>קריאת גדולי ההוראה<br>שליט"א</h2></div>
-    <div class="letter-wrap" style="width:150mm;margin-right:4mm"><img src="img/letter-1.jpg" alt="קריאת גדולי ההוראה שליט&quot;א"></div>
+    <div class="h"><h2>קריאת גדולי ההוראה שליט"א</h2></div>
+    <div class="letter-wrap"><img src="img/letter-2.jpg" alt="קריאת גדולי ההוראה שליט&quot;א"></div>
   </div>
-  <div class="folio"><b>2</b><i></i><span>קריאת גדולי ההוראה</span></div>
+  <div class="folio"><b>2</b><i></i></div>
 </section>
 
 <!-- עמוד 3 -->
 <section class="page">
   <div class="bsd">בס"ד</div>
   <div class="body">
-    <div class="letter-wrap" style="width:144mm;margin-top:6mm;margin-right:4mm"><img src="img/letter-2.jpg" alt="קריאת גדולי ההוראה שליט&quot;א"></div>
+    <div class="h" style="visibility:hidden" aria-hidden="true"><h2>&nbsp;</h2></div>
+    <div class="letter-wrap"><img src="img/letter-1.jpg" alt="קריאת גדולי ההוראה שליט&quot;א"></div>
     <div class="warn">הדברים אינם מתייחסים לכדאיות החיסכון במסלולים בסיכון גבוה, ועל כל אחד להיוועץ ולשקול את מעשיו בכובד הראש הראוי.</div>
   </div>
-  <div class="folio"><b>3</b><i></i><span>קריאת גדולי ההוראה</span></div>
+  <div class="folio odd"><b>3</b><i></i></div>
 </section>
 
 <!-- עמוד 4: הצורך והפיתרון -->
@@ -201,13 +210,13 @@ span[dir=ltr],.ltr{unicode-bidi:isolate;white-space:nowrap}.ltr{direction:ltr}
 
     <div class="plan-head"><h3>המתווה בקצרה</h3><small>* ע"פ התכנית. ראו פירוט בשאלות ותשובות.</small></div>
     <div class="plan">
-      <div><span class="n">1</span><b>מחקי מדדים מובילים</b><span class="d">כגון <span dir="ltr">S&amp;P 500</span>, מדד עולמי וכדו'</span></div>
-      <div><span class="n">2</span><b>ללא פיקדונות בבנקים וללא הלואה</b><span class="d">בריבית לחברות</span></div>
+      <div><span class="n">1</span><b>מחקי מדדים מובילים</b><span class="d">כגון <span dir="ltr">S&amp;P 500</span>, מדד&nbsp;עולמי&nbsp;וכדו'</span></div>
+      <div><span class="n">2</span><b>ללא פיקדונות בבנקים</b><span class="d">וללא הלואה בריבית לחברות</span></div>
       <div><span class="n">3</span><b>אג"ח ממשלות בלבד</b><span class="d">ובהעדפה לאג"ח של ממשלות זרות</span></div>
       <div><span class="n">4</span><b>מתווה "גלאט הון"</b><span class="d">ללא צורך בהיתר עיסקא</span></div>
     </div>
   </div>
-  <div class="folio"><b>4</b><i></i><span>הצורך והפיתרון</span></div>
+  <div class="folio"><b>4</b><i></i></div>
 </section>
 
 <!-- עמוד 5: קריאת גדולי ההוראה (עמוד כהה) -->
@@ -257,7 +266,7 @@ span[dir=ltr],.ltr{unicode-bidi:isolate;white-space:nowrap}.ltr{direction:ltr}
 <h3>כיצד ניתן להגיע לרווחים ללא חששות ריבית ושאר איסורים?</h3><p>ע"י החזקת נגזרים מתייתר הצורך לקנות מניות, כך שאין שאלת שותפות בחברות העוברות באיסורי תורה.</p><p>ובכסף המזומן ניתן לרכוש אג"ח ממשלות שאין בהם חשש ריבית, ובהעדפה לאג"ח של ממשלות זרות, בכדי שהמסלול יהיה מהודר גם לדעות המצריכים הת"ע במדינת ישראל.</p></div></div>
     </div>
   </div>
-  <div class="folio"><b>6</b><i></i><span>שאלות ותשובות</span></div>
+  <div class="folio"><b>6</b><i></i></div>
 </section>
 
 <!-- עמוד 7: שו"ת (המשך) -->
@@ -277,12 +286,13 @@ span[dir=ltr],.ltr{unicode-bidi:isolate;white-space:nowrap}.ltr{direction:ltr}
 <h3>בנטילת הלוואת משכנתה אני מסתמך על הת"ע - האם יש לי עניין להדר בקרן הפנסיה שתהיה ללא צורך הת"ע?</h3><p>בהחלט כן. דעת גדולי ההוראה שככל וישנה אפשרות שבה אין צורך להסתמך על הת"ע - מן הראוי להדר בזה.</p><p>ולגופה של שאלה - הנידונים אינם חופפים, ובהת"ע בקרנות הפנסיה ישנם נידונים שאינם קיימים בנטילת הלוואת משכנתה (הן בהת"ע של האגחי"ם, והן בהת"ע של הפקדונות הבנקאיים).</p></div></div>
 <div class="q"><span class="qn">11</span><div>
 <h3>אינני מעוניין להשקיע במדדים, אך אני רואה בחיוב את הפעילות, האם כדאי להצטרף לעצומה?</h3><p>תוכל לסייע לנו בהחתמת אלו המעוניינים בהשקעות אלו, אך העצומה מיועדת רק למעוניינים לנייד את כספי הפנסיה או הגמל שברשותם למסלולים אלו כאשר יוקמו.</p></div></div>
+      <div class="disc"><p>בקריאה זו לא נכנסו גדולי ההוראה להמלצה כלשהי על כדאיות ההשקעה בשוק ההון או בכדאיות ניתוב הפנסיה להשקעה מבוססת מניות, וההרשמה מיועדת אך ורק לאותם שמבינים את משמעות ההשקעות והסיכונים שבהם, התייעצו, שקלו, והחליטו לנהל את חסכונותיהם במסלולים מחקי מדדים.</p><p>אליהם אנו פונים: מהרו להירשם בכדי שנוכל לפתוח עבורכם מסלולים שהם לכתחילה.</p></div>
       <div class="helpbox"><h4>מעוניין להחתים ולעזור<br>במלאכת הקודש?</h4>
         <p>פנה אלינו באחד מאמצעי הקשר המופיעים מטה, ואנו ניצור עמכם קשר ונשלח אליכם חומרי הסברה, טפסים, ומודעות לתלייה.</p>
         <p class="c">קו מידע: <span class="ltr">03-306-5323</span> (שלוחה 8 להשארת הודעה)<br>אימייל: <span class="ltr">a033065323@gmail.com</span></p></div>
     </div>
   </div>
-  <div class="folio"><b>7</b><i></i><span>שאלות ותשובות</span></div>
+  <div class="folio odd"><b>7</b><i></i></div>
 </section>
 
 <!-- עמוד 8: כריכה אחורית -->
@@ -298,9 +308,9 @@ span[dir=ltr],.ltr{unicode-bidi:isolate;white-space:nowrap}.ltr{direction:ltr}
     </div>
     <div class="ways4">
       <div><img src="img/nedarim-plus.png" alt="נדרים פלוס"><b>בנדרים פלוס</b><span class="d">קופת "השקעה לכתחילה"</span></div>
-      <div><b>במייל</b><span class="d">שילחו מייל ל: <span class="ltr">a033065323@gmail.com</span><br>וכתבו בשורת הנושא: "הצטרפות"</span></div>
-      <div><b>באתר</b><span class="d">"השקעה לכתחילה"</span></div>
-      <div><b>בטופס ידני</b><span class="d">אצל הרבנים המחתימים בכוללים</span></div>
+      <div><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg></span><b>במייל</b><span class="d">שילחו מייל ל: <span class="ltr">a033065323@gmail.com</span><br>וכתבו בשורת הנושא: "הצטרפות"</span></div>
+      <div><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9M12 3c-2.6 2.6-3.8 5.6-3.8 9s1.2 6.4 3.8 9"/></svg></span><b>באתר</b><span class="d">"השקעה לכתחילה"</span></div>
+      <div><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 14.5h7M9 18h4"/></svg></span><b>בטופס ידני</b><span class="d">אצל הרבנים המחתימים בכוללים</span></div>
     </div>
   </div>
   <div class="strip">
