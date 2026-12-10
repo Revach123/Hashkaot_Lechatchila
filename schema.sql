@@ -68,7 +68,8 @@ CREATE TABLE IF NOT EXISTS booklet_notes (
   run_url TEXT, updated_at TEXT, decided_by TEXT,
   progress TEXT,                 -- JSON: שלב העבודה ורשימת הסעיפים
   version_no INTEGER,            -- מספר הגרסה (רץ)
-  version_name TEXT              -- שם הגרסה (ניתן לשינוי)
+  version_name TEXT,             -- שם הגרסה (ניתן לשינוי)
+  notify_email TEXT              -- לאן לשלוח מייל "גרסה חדשה מוכנה"
 );
 CREATE TABLE IF NOT EXISTS booklet_files (
   id INTEGER PRIMARY KEY AUTOINCREMENT, note_id INTEGER NOT NULL, kind TEXT NOT NULL,  -- image / result

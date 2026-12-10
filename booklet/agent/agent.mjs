@@ -1,55 +1,82 @@
-// סוכן העריכה של החוברת - שלבי ה-workflow שמסביב ל-Claude Code (.github/workflows/booklet-agent.yml).
-//   node booklet/agent/agent.mjs fetch    - מוריד את ההערה והתמונות ל-agent-input/, כותב agent-input/prompt.md,
-//                                           מדווח לאתר "בטיפול" ומכין את הענף (חדש, או המשך של טיוטה קיימת)
-//   node booklet/agent/agent.mjs finish   - שומר את השינויים בענף, פותח בקשת מיזוג, מעלה את ה-PDF לאתר ומדווח "מוכן"
-//   node booklet/agent/agent.mjs fail     - מדווח לאתר על שגיאה
-// משתני סביבה: NOTE_ID, SITE_URL, SITE_AGENT_TOKEN, RUN_URL, GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_OUTPUT
+// סוכן העריכה של החוברת - הפקודות שמסביב לעבודת העריכה עצמה (ראה functions/api/_notes.js).
+// עובד בשני המצבים: משימה מתוזמנת ב-Claude Code בענן (booklet/agent/SCHEDULED.md) או GitHub Actions.
+//
+//   node booklet/agent/agent.mjs next           - מה ממתין: הערות לטיפול, פרסומים וביטולים (JSON)
+//   node booklet/agent/agent.mjs fetch <id>     - מוריד את ההערה והתמונות ל-agent-input/, כותב agent-input/prompt.md,
+//                                                 מכין את הענף (חדש, או המשך של טיוטה קיימת) ומדווח "בטיפול"
+//   node booklet/agent/agent.mjs finish         - שומר את השינויים בענף, פותח בקשת מיזוג, מעלה את ה-PDF לאתר ומדווח "מוכן"
+//   node booklet/agent/agent.mjs fail [סיבה]    - מדווח לאתר על שגיאה בהערה הנוכחית
+//   node booklet/agent/agent.mjs publish <id>   - ממזג את הטיוטה ל-main (אחרי אישור באתר) ומדווח "פורסם"
+//   node booklet/agent/agent.mjs discard <id>   - סוגר את בקשת המיזוג ומדווח "בוטל"
+//
+// ההערה הנוכחית נשמרת ב-agent-input/meta.json, כך ש-finish / fail / progress.mjs לא צריכים את המספר.
+// משתני סביבה (כולם לא חובה בענן):
+//   SITE_URL          - ברירת מחדל https://lehathila.com
+//   SITE_AGENT_TOKEN  - אסימון הסוכן. בענן הוא לא נדרש: סוד הרשת של הסביבה מוסיף אותו לבקשות לאתר
+//   GITHUB_TOKEN, GITHUB_REPOSITORY - ב-Actions. בלעדיהם משתמשים ב-gh (בענן)
+//   NOTE_ID, BRANCH, BASE_PR, RUN_URL, GITHUB_OUTPUT - ב-Actions
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "..");
 const IN = path.join(ROOT, "agent-input");
-const NOTE_ID = String(process.env.NOTE_ID || "").trim();
+const META = path.join(IN, "meta.json");
 const SITE = String(process.env.SITE_URL || "https://lehathila.com").replace(/\/+$/, "");
 const TOKEN = process.env.SITE_AGENT_TOKEN || "";
+const REPO = process.env.GITHUB_REPOSITORY || "Revach123/Hashkaot_Lechatchila";
 const PDFS = ["hoveret.pdf", "hoveret-yokra.pdf", "hoveret-yokra-bayit.pdf"];
-const TARGETS = { all: "כל הגרסאות", regular: "העיצוב הרגיל (booklet/src/index.html)", yokra: "העיצוב המהודר (booklet/src/yokra.html - משמש גם לגרסה הביתית)" };
-
-if (!/^\d+$/.test(NOTE_ID)) die("NOTE_ID חסר");
-if (!TOKEN) die("הסוד SITE_AGENT_TOKEN לא הוגדר ב-GitHub");
+const TARGETS = { all: "כל העיצובים (index.html ו-yokra.html), אלא אם ההערה אומרת אחרת", regular: "העיצוב הרגיל (booklet/src/index.html)", yokra: "העיצוב המהודר (booklet/src/yokra.html - משמש גם לגרסה הביתית)" };
 
 function die(msg) { console.error(msg); process.exit(1); }
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
 const output = (k, v) => process.env.GITHUB_OUTPUT && fs.appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`);
+const readMeta = () => { try { return JSON.parse(fs.readFileSync(META, "utf8")); } catch { return {}; } };
+const noteId = () => String(process.argv[3] || process.env.NOTE_ID || readMeta().id || "").trim();
 
 async function site(method, query, body, raw) {
-  const res = await fetch(`${SITE}/api/agent/notes?${query}`, {
-    method,
-    headers: { Authorization: `Bearer ${TOKEN}`, ...(body && !raw ? { "Content-Type": "application/json" } : {}), ...(raw ? { "Content-Type": "application/pdf" } : {}) },
-    body: raw ? body : body ? JSON.stringify(body) : undefined,
-  });
+  const headers = {};
+  if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
+  if (body) headers["Content-Type"] = raw ? "application/pdf" : "application/json";
+  const res = await fetch(`${SITE}/api/agent/notes?${query}`, { method, headers, body: raw ? body : body ? JSON.stringify(body) : undefined });
+  if (res.status === 401) throw new Error("האתר דחה את הסוכן (401): אסימון הסוכן לא הוגדר או לא תואם ל-AGENT_TOKEN ב-Cloudflare");
   if (!res.ok) throw new Error(`${method} ${query}: ${res.status} ${await res.text().catch(() => "")}`);
   return res;
 }
-const report = (status, extra = {}) => site("POST", `id=${NOTE_ID}`, { status, run_url: process.env.RUN_URL, ...extra });
+const report = (id, status, extra = {}) => site("POST", `id=${id}`, { status, ...(process.env.RUN_URL ? { run_url: process.env.RUN_URL } : {}), ...extra });
 
+/** GitHub REST: עם GITHUB_TOKEN (Actions) או דרך gh (בענן) */
 async function githubApi(method, p, body) {
-  const res = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}${p}`, {
-    method,
-    headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": "booklet-agent", "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(`GitHub ${method} ${p}: ${res.status} ${data && data.message}`);
-  return data;
+  if (process.env.GITHUB_TOKEN) {
+    const res = await fetch(`https://api.github.com/repos/${REPO}${p}`, {
+      method,
+      headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json", "User-Agent": "booklet-agent", "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(`GitHub ${method} ${p}: ${res.status} ${data && data.message}`);
+    return data;
+  }
+  const out = execFileSync("gh", ["api", "-X", method, `repos/${REPO}${p}`, ...(body ? ["--input", "-"] : [])],
+    { cwd: ROOT, encoding: "utf8", input: body ? JSON.stringify(body) : undefined });
+  return out.trim() ? JSON.parse(out) : null;
+}
+
+// ---------- next ----------
+async function next() {
+  const data = await (await site("GET", "pending=1")).json();
+  console.log(JSON.stringify({ notes: data.notes, publish: data.publish, discard: data.discard }));
 }
 
 // ---------- fetch ----------
 async function fetchNote() {
-  const data = await (await site("GET", `id=${NOTE_ID}`)).json();
+  const id = noteId();
+  if (!/^\d+$/.test(id)) die("חסר מספר הערה: node booklet/agent/agent.mjs fetch <id>");
+  const data = await (await site("GET", `id=${id}`)).json();
   fs.rmSync(IN, { recursive: true, force: true });
+  fs.rmSync(path.join(ROOT, "agent-output"), { recursive: true, force: true });
   fs.mkdirSync(IN, { recursive: true });
+  fs.mkdirSync(path.join(ROOT, "agent-output"), { recursive: true });
 
   const imgs = [];
   for (const img of data.images) {
@@ -59,11 +86,12 @@ async function fetchNote() {
     imgs.push(path.relative(ROOT, file));
   }
 
-  // ענף: המשך לטיוטה קיימת, או ענף חדש מ-main
+  // ענף: המשך לטיוטה קיימת, או ענף חדש מ-main המעודכן
   const base = data.base_branch && /^booklet-note-\d+$/.test(data.base_branch) ? data.base_branch : "";
-  const branch = base || `booklet-note-${NOTE_ID}`;
+  const branch = base || `booklet-note-${id}`;
   if (base) { git("fetch", "origin", base); git("checkout", "-B", base, `origin/${base}`); }
-  else git("checkout", "-B", branch);
+  else { try { git("fetch", "origin", "main"); git("checkout", "-B", branch, "origin/main"); } catch { git("checkout", "-B", branch); } }
+  fs.writeFileSync(META, JSON.stringify({ id: Number(id), branch, base_pr: data.base_pr || null }));
   output("branch", branch);
   output("base_pr", data.base_pr || "");
 
@@ -85,61 +113,87 @@ ${n.text || "(ללא מלל - ראה התמונות המצורפות)"}
 
 ${imgs.length ? "## תמונות מצורפות (קרא כל אחת עם כלי Read)\n" + imgs.map((f) => `- ${f}`).join("\n") : "אין תמונות מצורפות."}
 ${chain}`;
-  fs.writeFileSync(path.join(IN, "prompt.md"), prompt);
-  await report("working", { progress: { stage: "reading" } });
-  console.log(`הערה ${NOTE_ID}: ${imgs.length} תמונות, ענף ${branch}`);
+  const STAT = { done: "בוצע", skipped: "לא בוצע", pending: "-", working: "-" };
+  const history = (data.history || []).length
+    ? "\n## הערות קודמות - לעיון בלבד, כדי להבין הפניות כמו \"הערה 12\" או \"סעיף 12.3\"\n" +
+      data.history.map((h) => `- הערה ${h.id} (${h.status}): ${h.text.replace(/\s+/g, " ").slice(0, 300)}` +
+        h.items.map((it, k) => `\n  - ${h.id}.${k + 1} ${it.text} [${STAT[it.status] || it.status}]`).join("")).join("\n")
+    : "";
+  fs.writeFileSync(path.join(IN, "prompt.md"), prompt + history);
+  await report(id, "working", { progress: { stage: "reading" } });
+  console.log(`הערה ${id}: ${imgs.length} תמונות, ענף ${branch}. ההוראות: agent-input/prompt.md`);
 }
 
 // ---------- finish ----------
 async function finish() {
-  const branch = process.env.BRANCH;
-  const basePr = Number(process.env.BASE_PR) || null;
+  const meta = readMeta();
+  const id = noteId();
+  const branch = process.env.BRANCH || meta.branch;
+  const basePr = Number(process.env.BASE_PR || meta.base_pr) || null;
+  if (!/^\d+$/.test(id) || !branch) die("אין הערה פתוחה (הרץ קודם fetch)");
   let summary = "";
   for (const f of [path.join(ROOT, "agent-output", "summary.md"), path.join(IN, "claude-output.txt")])
     if (!summary && fs.existsSync(f)) summary = fs.readFileSync(f, "utf8").trim();
   summary = summary.slice(0, 7000);
 
-  // רק מקור החוברת נשמר. כל שינוי אחר מחוץ ל-booklet/src מבוטל.
+  // רק מקור החוברת ו-PDF נשמרים בענף
   const changed = git("status", "--porcelain", "--", "booklet/src");
-  await report("working", { progress: { stage: "publishing" } }).catch(() => {});
   if (!changed) {
-    await report("no_change", { summary: summary || "לא בוצעו שינויים בחוברת." });
+    await report(id, "no_change", { summary: summary || "לא בוצעו שינויים בחוברת." });
     console.log("אין שינויים");
     return;
   }
+  await report(id, "working", { progress: { stage: "publishing" } }).catch(() => {});
   git("add", "booklet/src", ...PDFS.map((f) => "booklet/" + f));
-  git("commit", "-m", `חוברת: תיקונים לפי הערה ${NOTE_ID}\n\n${summary.slice(0, 2000)}`);
+  git("commit", "-m", `חוברת: תיקונים לפי הערה ${id}\n\n${summary.slice(0, 2000)}`);
   git("push", "origin", `HEAD:refs/heads/${branch}`);
 
   let pr = basePr;
   if (!pr) {
     const created = await githubApi("POST", "/pulls", {
-      title: `חוברת: תיקונים לפי הערה ${NOTE_ID}`,
+      title: `חוברת: תיקונים לפי הערה ${id}`,
       head: branch, base: "main",
-      body: `טיוטה שהכין סוכן העריכה לפי הערה ${NOTE_ID} מדף "השארת הערות ותיקונים".\nאישור ופרסום - מדף ההערות באתר.\n\n${summary}`,
+      body: `טיוטה שהכין סוכן העריכה לפי הערה ${id} מדף "השארת הערות ותיקונים".\nאישור ופרסום - מדף ההערות באתר.\n\n${summary}`,
     });
     pr = created.number;
   } else {
-    await githubApi("POST", `/issues/${pr}/comments`, { body: `עדכון לפי הערה ${NOTE_ID}:\n\n${summary}` }).catch(() => {});
+    await githubApi("POST", `/issues/${pr}/comments`, { body: `עדכון לפי הערה ${id}:\n\n${summary}` }).catch(() => {});
   }
 
   for (const f of PDFS) {
     const file = path.join(ROOT, "booklet", f);
-    if (fs.existsSync(file)) await site("PUT", `id=${NOTE_ID}&name=${f}`, fs.readFileSync(file), true);
+    if (fs.existsSync(file)) await site("PUT", `id=${id}&name=${f}`, fs.readFileSync(file), true);
   }
   let title = "";
   const tf = path.join(ROOT, "agent-output", "title.txt");
   if (fs.existsSync(tf)) title = fs.readFileSync(tf, "utf8").split("\n")[0].trim().slice(0, 80);
-  await report("ready", { summary, branch, pr, title });
-  console.log(`טיוטה מוכנה: PR ${pr}`);
+  await report(id, "ready", { summary, branch, pr, title });
+  console.log(`טיוטה מוכנה: הערה ${id}, PR ${pr}`);
 }
 
 // ---------- fail ----------
 async function fail() {
+  const id = String(process.env.NOTE_ID || readMeta().id || "");
+  if (!/^\d+$/.test(id)) die("אין הערה פתוחה");
   let summary = "הסוכן נתקל בשגיאה ולא השלים את הטיפול. אפשר לנסות שוב מדף ההערות.";
-  if (process.env.FAIL_REASON) summary += "\n" + process.env.FAIL_REASON;
-  await report("error", { summary });
+  const reason = process.argv.slice(3).join(" ") || process.env.FAIL_REASON;
+  if (reason) summary += "\n" + reason;
+  await report(id, "error", { summary });
+}
+
+// ---------- publish / discard ----------
+async function decide(action) {
+  const id = noteId();
+  if (!/^\d+$/.test(id)) die(`חסר מספר הערה: node booklet/agent/agent.mjs ${action} <id>`);
+  const pending = await (await site("GET", "pending=1")).json();
+  const item = (pending[action] || []).find((x) => String(x.id) === id);
+  if (!item || !item.pr) die(`הערה ${id} לא ממתינה ל-${action}`);
+  if (action === "publish") await githubApi("PUT", `/pulls/${item.pr}/merge`, { merge_method: "squash", commit_title: `חוברת: תיקונים לפי הערה ${id}` });
+  else await githubApi("PATCH", `/pulls/${item.pr}`, { state: "closed" });
+  await report(id, action === "publish" ? "published" : "discarded");
+  console.log(`${action === "publish" ? "פורסם" : "בוטל"}: הערה ${id}, PR ${item.pr}`);
 }
 
 const cmd = process.argv[2];
-({ fetch: fetchNote, finish, fail }[cmd] || (() => die("פקודה לא מוכרת: " + cmd)))().catch((e) => die(String(e.stack || e)));
+const cmds = { next, fetch: fetchNote, finish, fail, publish: () => decide("publish"), discard: () => decide("discard") };
+(cmds[cmd] || (() => die("פקודה לא מוכרת: " + cmd)))().catch((e) => die(String(e.stack || e)));

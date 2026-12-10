@@ -1,5 +1,6 @@
 // דיווח התקדמות של סוכן העריכה לאתר: קורא את agent-output/progress.json ושולח אותו (ראה PROMPT.md).
-// משתני סביבה: NOTE_ID, SITE_URL, SITE_AGENT_TOKEN. כשל בדיווח לא עוצר את העבודה.
+// מספר ההערה: NOTE_ID או agent-input/meta.json (נכתב ע"י agent.mjs fetch). SITE_URL, SITE_AGENT_TOKEN - לא חובה בענן.
+// כשל בדיווח לא עוצר את העבודה.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -19,9 +20,13 @@ try {
     })),
   };
   const site = String(process.env.SITE_URL || "https://lehathila.com").replace(/\/+$/, "");
-  const res = await fetch(`${site}/api/agent/notes?id=${process.env.NOTE_ID}`, {
+  let id = process.env.NOTE_ID;
+  if (!id) id = JSON.parse(fs.readFileSync(path.join(ROOT, "agent-input", "meta.json"), "utf8")).id;
+  const headers = { "Content-Type": "application/json" };
+  if (process.env.SITE_AGENT_TOKEN) headers.Authorization = `Bearer ${process.env.SITE_AGENT_TOKEN}`;
+  const res = await fetch(`${site}/api/agent/notes?id=${id}`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${process.env.SITE_AGENT_TOKEN}`, "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({ status: "working", progress }),
   });
   console.log(res.ok ? `דווח: ${progress.stage}, ${progress.items.filter((i) => i.status === "done").length}/${progress.items.length} בוצעו` : `הדיווח נכשל (${res.status}) - ממשיכים`);

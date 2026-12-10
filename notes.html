@@ -57,6 +57,17 @@ textarea:focus,select:focus{outline:none;border-color:var(--navy)}
 .nh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line);background:#fbfcfa}
 .nh b{color:var(--navy)}
 .nh .meta{color:var(--muted);font-size:13px}
+.nh .num{font:700 17px "Frank Ruhl Libre",serif;color:var(--navy)}
+.who{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--navy);background:#eef1f6;border-radius:999px;padding:2px 10px;direction:ltr;unicode-bidi:isolate}
+.who::before{content:"✎";direction:rtl}
+.nh .ref{font-size:13px;color:var(--muted)}
+.nh .ref a{color:var(--navy)}
+.decided{font-size:12.5px;color:var(--muted);margin-top:8px}
+.notify{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font-size:14px}
+.notify label{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.notify input[type=email]{padding:7px 10px;border:1.5px solid var(--line);border-radius:9px;direction:ltr;min-width:250px}
+.notify input[type=email]:disabled{background:#f4f5f2;color:var(--muted)}
+.queue-hint{font-size:13px;color:var(--muted);margin:-4px 0 10px}
 .nh .sp{flex:1}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:#eef1f6;color:var(--navy)}
 .badge.ready{background:var(--green-soft);color:var(--green)}
@@ -71,12 +82,15 @@ textarea:focus,select:focus{outline:none;border-color:var(--navy)}
 .orig-imgs a img{width:58px;height:58px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block}
 
 /* סעיפים */
-ol.items{list-style:none;margin:12px 0 0;padding:0;counter-reset:it}
-ol.items li{counter-increment:it;display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid #eef0ea}
+ol.items{list-style:none;margin:12px 0 0;padding:0}
+ol.items li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid #eef0ea}
 ol.items li:first-child{border-top:0}
 ol.items .ic{flex:none;width:22px;height:22px;margin-top:1px;display:grid;place-items:center}
 ol.items .tx{flex:1}
-ol.items .tx::before{content:counter(it) ". ";font-weight:700;color:var(--navy)}
+ol.items .no{font-weight:700;color:var(--navy);margin-left:4px;direction:ltr;unicode-bidi:isolate}
+ol.items .rp{flex:none;border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:1px 7px;border-radius:6px;opacity:.65}
+ol.items li:hover .rp{opacity:1}
+ol.items .rp:hover{background:#eef1f6;color:var(--navy)}
 ol.items li.done .tx{color:var(--ink)}
 ol.items li.pending .tx{color:var(--muted)}
 ol.items li.working .tx{font-weight:700;color:var(--navy)}
@@ -161,17 +175,19 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
       <form id="form">
         <div class="row">
           <label>על איזו גרסה
-            <select id="target"></select>
-          </label>
-          <label>על בסיס
             <select id="base"><option value="">החוברת הנוכחית באתר</option></select>
           </label>
         </div>
+        <p class="queue-hint" id="queueHint" hidden></p>
         <textarea id="text" placeholder="כתבו כאן את ההערות והתיקונים. אפשר כמה הערות יחד - הסוכן יפרק אותן לרשימה מסודרת.&#10;אפשר להדביק כאן מלל וצילומי מסך (Ctrl+V)."></textarea>
         <div class="drop" id="drop">
           <div class="thumbs" id="thumbs"></div>
           <span class="hint">גררו לכאן תמונות, הדביקו צילום מסך בתיבת הטקסט, או</span>
           <label class="btn btn-light btn-sm">צירוף תמונות<input type="file" id="file" accept="image/*" multiple hidden></label>
+        </div>
+        <div class="notify">
+          <label><input type="checkbox" id="notifyOn" checked> שלח לי מייל כשהגרסה החדשה מוכנה (עם קובצי ה-PDF)</label>
+          <input type="email" id="notifyTo" placeholder="כתובת מייל">
         </div>
         <div class="actions">
           <button class="btn btn-green" id="send" type="submit">שליחה לסוכן</button>
@@ -182,7 +198,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
 
     <section class="card vers" id="versCard" hidden>
       <h2>כל הגרסאות</h2>
-      <table><thead><tr><th>מס'</th><th>שם הגרסה</th><th class="when">נוצרה</th><th>מצב</th><th>הורדה</th></tr></thead><tbody id="vers"></tbody></table>
+      <table><thead><tr><th>מס'</th><th>שם הגרסה</th><th class="when">נוצרה</th><th class="when">ע"י</th><th>מצב</th><th>הורדה</th></tr></thead><tbody id="vers"></tbody></table>
     </section>
 
     <div class="list" id="list"></div>
@@ -213,16 +229,20 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
   var timer = null;
 
   var STATUS = {
-    received: ['נשמרה, טרם נשלחה', 'muted'], queued: ['נשלחה לסוכן', ''], working: ['בעבודה', ''],
+    received: ['נשמרה, טרם נשלחה', 'muted'], queued: ['ממתינה לסוכן', ''], working: ['בעבודה', ''],
+    publish_requested: ['ממתין לפרסום', ''], discard_requested: ['ממתין לביטול', 'muted'],
     ready: ['טיוטה מוכנה', 'ready'], no_change: ['לא נדרשו שינויים', 'muted'], error: ['שגיאה', 'error'],
     published: ['פורסם באתר', 'published'], discarded: ['בוטל', 'muted'], continued: ['הומשך בהערה מאוחרת', 'muted']
   };
   var STAGES = [
-    ['queued', 'נשלח לסוכן'], ['reading', 'קריאת ההערות והתמונות'], ['planning', 'פירוק לרשימת תיקונים'],
+    ['queued', 'בתור לסוכן'], ['reading', 'קריאת ההערות והתמונות'], ['planning', 'פירוק לרשימת תיקונים'],
     ['editing', 'ביצוע התיקונים'], ['building', 'בניית החוברת ובדיקה'], ['publishing', 'הכנת הטיוטה']
   ];
   var PDF = { 'hoveret.pdf': 'עיצוב רגיל', 'hoveret-yokra.pdf': 'עיצוב מהודר', 'hoveret-yokra-bayit.pdf': 'מהודר - הדפסה ביתית' };
   var ACTIVE = { received: 1, queued: 1, working: 1 };
+  var OPEN = { ready: 1, queued: 1, working: 1, received: 1 };      // אפשר להמשיך אותן בהערה חדשה
+  var mode = 'cloud', instantPublish = false, baseTouched = false;
+  var STUCK_MS = 3 * 3600e3;
 
   function api(url, opts) {
     opts = opts || {};
@@ -290,13 +310,18 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
     e.preventDefault();
     var text = $('text').value.trim();
     if (!text && !images.length) { say('כתבו הערה או צרפו תמונה', 'err'); return; }
+    var notifyEmail = $('notifyOn').checked ? $('notifyTo').value.trim() : '';
+    if ($('notifyOn').checked && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(notifyEmail)) { say('כתובת המייל אינה תקינה', 'err'); $('notifyTo').focus(); return; }
+    if (notifyEmail) localStorage.setItem(NOTIFY_KEY, notifyEmail);
     $('send').disabled = true; say('שולח...');
     api(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: text, target: $('target').value, base_id: $('base').value || null, images: images }) })
+      body: JSON.stringify({ text: text, target: 'all', base_id: $('base').value || null, images: images, notify_email: notifyEmail }) })
       .then(function (r) {
         if (!r.ok) throw new Error(r.error || 'error');
-        $('text').value = ''; images = []; drawThumbs(); $('base').value = '';
-        say(r.sent ? 'ההערה נשלחה לסוכן. אפשר לעקוב אחרי ההתקדמות למטה.' : 'ההערה נשמרה, אך לא נשלחה לסוכן (' + (r.error || '') + ').', r.sent ? 'ok' : 'err');
+        $('text').value = ''; images = []; drawThumbs(); baseTouched = false;
+        say(!r.sent ? 'הערה #' + r.id + ' נשמרה, אך לא נשלחה לסוכן (' + (r.error || '') + ').'
+          : mode === 'cloud' ? 'הערה #' + r.id + ' נכנסה לתור. הסוכן יתחיל לטפל בה בבדיקה הבאה שלו (עד כשעה). אפשר לעקוב כאן.'
+          : 'הערה #' + r.id + ' נשלחה לסוכן. אפשר לעקוב אחרי ההתקדמות למטה.', r.sent ? 'ok' : 'err');
         load();
       })
       .catch(function (err) { if (err.message !== 'unauthorized') say('השליחה נכשלה: ' + err.message, 'err'); })
@@ -326,18 +351,21 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
     return '<ul class="stages">' + rows.join('') + '</ul>';
   }
   function itemsHtml(n) {
+    var nid = n.id;
     var items = progressOf(n).items || [];
     if (!items.length) {
       return ACTIVE[n.status] ? '<p class="sec" style="margin-top:12px">רשימת התיקונים תופיע כאן ברגע שהסוכן יפרק את ההערה.</p>' : '';
     }
     var done = items.filter(function (i) { return i.status === 'done'; }).length;
     return '<p class="sec" style="margin-top:14px">רשימת התיקונים (' + done + ' מתוך ' + items.length + ' בוצעו)</p><ol class="items">' +
-      items.map(function (it) {
+      items.map(function (it, k) {
         var st = it.status;
         if (st === 'working' && !ACTIVE[n.status]) st = 'pending';
         var ic = st === 'done' ? '<span class="chk">✓</span>' : st === 'working' ? '<span class="spin"></span>' : st === 'skipped' ? '<span class="skp">–</span>' : '<span class="dot"></span>';
-        return '<li class="' + st + '"><span class="ic">' + ic + '</span><span class="tx"><span class="t">' + esc(it.text) + '</span>' +
-          (it.note ? '<span class="nt">' + esc(it.note) + '</span>' : '') + '</span></li>';
+        var no = nid + '.' + (k + 1);
+        return '<li class="' + st + '"><span class="ic">' + ic + '</span><span class="tx"><span class="no">' + no + '</span> <span class="t">' + esc(it.text) + '</span>' +
+          (it.note ? '<span class="nt">' + esc(it.note) + '</span>' : '') + '</span>' +
+          '<button class="rp" type="button" data-reply="' + no + '" data-id="' + nid + '" title="הערה על סעיף ' + no + '">↩ הערה</button></li>';
       }).join('') + '</ol>';
   }
   function resultFiles(n) {
@@ -356,15 +384,19 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
     var foot = [];
     if (n.status === 'ready') {
       foot.push('<button class="btn btn-green btn-sm" data-act="publish" data-id="' + n.id + '">אישור ופרסום באתר</button>');
-      foot.push('<button class="btn btn-light btn-sm" data-act="more" data-id="' + n.id + '">תיקון נוסף לטיוטה זו</button>');
       foot.push('<button class="btn btn-red btn-sm" data-act="discard" data-id="' + n.id + '">ביטול הטיוטה</button>');
     }
+    var stuck = n.status === 'working' && Date.now() - Date.parse(n.updated_at || n.created_at) > STUCK_MS;
+    if (stuck) foot.push('<button class="btn btn-primary btn-sm" data-act="retry" data-id="' + n.id + '">הסוכן לא מגיב - ניסיון חוזר</button>');
+    foot.push('<button class="btn btn-light btn-sm" data-act="reply" data-id="' + n.id + '">↩ הערה על הערה זו</button>');
     if (n.status === 'error' || n.status === 'received') foot.push('<button class="btn btn-primary btn-sm" data-act="retry" data-id="' + n.id + '">' + (n.status === 'error' ? 'ניסיון חוזר' : 'שליחה לסוכן') + '</button>');
     if (n.run_url) foot.push('<span class="sp"></span><a class="run" href="' + esc(n.run_url) + '" target="_blank" rel="noopener">יומן הריצה</a>');
 
     return '<article class="note ' + (live ? 'live' : '') + (n.status === 'ready' ? ' ready' : '') + (n.status === 'error' ? ' error' : '') + '" id="n' + n.id + '">' +
-      '<div class="nh"><b>הערה ' + n.id + '</b>' + (n.version_no ? '<span class="vtag">גרסה ' + n.version_no + ' · ' + esc(n.version_name) + '</span>' : '') + '<span class="meta">' + d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) +
-      (n.created_by ? ' · ' + esc(n.created_by) : '') + (n.base_id ? ' · המשך להערה ' + n.base_id : '') + '</span><span class="sp"></span>' +
+      '<div class="nh"><span class="num">הערה #' + n.id + '</span>' + (n.created_by ? '<span class="who" title="נכתבה ע&quot;י">' + esc(n.created_by) + '</span>' : '') +
+      (n.version_no ? '<span class="vtag">גרסה ' + n.version_no + ' · ' + esc(n.version_name) + '</span>' : '') +
+      '<span class="meta">' + d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + '</span>' +
+      (n.base_id ? '<span class="ref">המשך ל<a href="#n' + n.base_id + '">הערה #' + n.base_id + '</a></span>' : '') + '<span class="sp"></span>' +
       '<span class="badge ' + st[1] + '">' + (live ? '<span class="spin lg"></span>' : '') + st[0] + '</span></div>' +
       '<div class="nb"><div>' +
         '<p class="sec">ההערה</p><div class="orig">' + (esc(n.text) || '<span style="color:var(--muted)">(תמונות בלבד)</span>') + '</div>' +
@@ -372,6 +404,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
         itemsHtml(n) +
         (n.summary && !ACTIVE[n.status] ? '<p class="sec" style="margin-top:14px">סיכום הסוכן</p><div class="summary">' + esc(n.summary) + '</div>' : '') +
         (resultFiles(n).length ? '<div class="files">' + filesHtml(n) + '</div>' : '') +
+        (n.decided_by && /published|discarded|requested/.test(n.status) ? '<p class="decided">' + (/publish/.test(n.status) ? 'אושר לפרסום' : 'בוטל') + ' ע"י <span dir="ltr">' + esc(n.decided_by) + '</span></p>' : '') +
       '</div><div><p class="sec">שלבי העבודה</p>' + stagesHtml(n) + '</div></div>' +
       (foot.length ? '<div class="nf">' + foot.join('') + '</div>' : '') +
       '</article>';
@@ -388,7 +421,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
         : '<span class="nm">' + esc(v.version_name) + '</span> <button class="ren" type="button" data-ren-btn="' + v.id + '" title="שינוי שם">✎</button>';
       return '<tr class="' + (v.status === 'published' ? 'pub' : '') + '"><td class="no">' + v.version_no + '</td><td>' + name +
         '<div style="font-size:12px;color:var(--muted)">הערה ' + v.id + '</div></td>' +
-        '<td class="when">' + d.toLocaleDateString('he-IL') + '</td><td><span class="badge ' + st[1] + '">' + label + '</span></td>' +
+        '<td class="when">' + d.toLocaleDateString('he-IL') + '</td><td class="when" dir="ltr" style="text-align:right;font-size:12.5px">' + esc(v.created_by || '') + '</td><td><span class="badge ' + st[1] + '">' + label + '</span></td>' +
         '<td class="dl">' + resultFiles(v).map(function (f) { return '<a href="' + API + '?file=' + f.id + '&download=1">' + esc(PDF[f.name] || f.name) + '</a>'; }).join('') + '</td></tr>';
     }).join('');
   }
@@ -424,13 +457,29 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
 
   function render() {
     $('list').innerHTML = notes.length ? notes.map(noteHtml).join('') : '<div class="card empty">עדיין אין הערות.</div>';
-    var open = notes.filter(function (n) { return n.status === 'ready'; });
+    var open = notes.filter(function (n) { return OPEN[n.status]; });
     var cur = $('base').value;
     $('base').innerHTML = '<option value="">החוברת הנוכחית באתר</option>' + open.map(function (n) {
-      return '<option value="' + n.id + '">המשך לטיוטה של הערה ' + n.id + '</option>';
+      var what = n.status === 'ready' ? 'טיוטה מוכנה' + (n.version_no ? ' (גרסה ' + n.version_no + ')' : '') : n.status === 'working' ? 'בעבודה כעת' : 'ממתינה בתור';
+      return '<option value="' + n.id + '">המשך להערה #' + n.id + ' - ' + what + '</option>';
     }).join('');
+    // ברירת מחדל: המשך להערה הפתוחה האחרונה (כדי שהערות נוספות יצטברו לאותה טיוטה)
+    if (!baseTouched) cur = open.length ? String(open[0].id) : '';
     $('base').value = open.some(function (n) { return String(n.id) === cur; }) ? cur : '';
+    var busy = open.filter(function (n) { return n.status === 'working' || n.status === 'queued'; });
+    $('queueHint').hidden = !busy.length;
+    $('queueHint').textContent = busy.length ? 'הסוכן עובד כעת / יש הערות בתור. אפשר להוסיף הערה נוספת - היא תטופל אחריהן, לפי הסדר.' : '';
   }
+
+  $('base').addEventListener('change', function () { baseTouched = true; });
+
+  // ---------- מייל כשהגרסה מוכנה ----------
+  var NOTIFY_KEY = 'lh_notify_email';
+  $('notifyTo').value = localStorage.getItem(NOTIFY_KEY) || 'a033065323@gmail.com';
+  $('notifyOn').checked = localStorage.getItem(NOTIFY_KEY + '_off') !== '1';
+  function syncNotify() { $('notifyTo').disabled = !$('notifyOn').checked; }
+  $('notifyOn').addEventListener('change', function () { localStorage.setItem(NOTIFY_KEY + '_off', this.checked ? '' : '1'); syncNotify(); });
+  syncNotify();
 
   // ---------- חלון "גרסה חדשה מוכנה" ----------
   var modalQueue = [], modalNote = null;
@@ -465,18 +514,32 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });
 
   // ---------- פעולות ----------
+  // הערה על הערה / סעיף קיים: הפניה בראש ההערה, והמשך להערה אם היא עדיין פתוחה
+  function replyTo(id, itemNo) {
+    var n = notes.filter(function (x) { return String(x.id) === String(id); })[0];
+    var ref = itemNo ? 'בהתייחס לסעיף ' + itemNo + ' (הערה #' + id + '): ' : 'בהתייחס להערה #' + id + ': ';
+    var t = $('text');
+    t.value = ref + (t.value.indexOf('בהתייחס ל') === 0 ? t.value.replace(/^בהתייחס ל[^:]*:\s*/, '') : t.value);
+    if (n && OPEN[n.status]) { $('base').value = String(id); baseTouched = true; }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(function () { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }, 300);
+    say(n && OPEN[n.status] ? 'ההערה תמשיך את הערה #' + id + '.' : 'הערה #' + id + ' כבר סגורה - ההערה החדשה תחול על החוברת הנוכחית באתר.', 'ok');
+  }
   $('list').addEventListener('click', function (e) {
+    var rp = e.target.closest('button[data-reply]');
+    if (rp) { replyTo(rp.dataset.id, rp.dataset.reply); return; }
     var b = e.target.closest('button[data-act]'); if (!b) return;
     var id = b.dataset.id, act = b.dataset.act;
-    if (act === 'more') {
-      $('base').value = id; $('text').focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
-      say('ההערה הבאה תתווסף לטיוטה של הערה ' + id + '.', 'ok'); return;
-    }
+    if (act === 'more' || act === 'reply') { replyTo(id, ''); return; }
     if (act === 'publish' && !confirm('לפרסם את הטיוטה באתר? היא תחליף את החוברת הנוכחית (האתר מתעדכן תוך כמה דקות).')) return;
     if (act === 'discard' && !confirm('לבטל את הטיוטה?')) return;
     b.disabled = true;
     api(API + '?action=' + act + '&id=' + id, { method: 'POST' })
-      .then(function (r) { if (!r.ok) alert('הפעולה נכשלה: ' + (r.detail || r.error)); load(); })
+      .then(function (r) {
+        if (!r.ok) alert('הפעולה נכשלה: ' + (r.detail || r.error));
+        else if (r.waiting) alert(act === 'publish' ? 'האישור נרשם. הסוכן יפרסם את הגרסה באתר בבדיקה הבאה שלו (עד כשעה).' : 'הביטול נרשם ויבוצע בבדיקה הבאה של הסוכן.');
+        load();
+      })
       .catch(function () { b.disabled = false; });
   });
 
@@ -487,15 +550,15 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
       if (!r.ok) throw new Error(r.error);
       $('login').hidden = true; $('app').hidden = false;
       $('notConfigured').hidden = !!r.configured;
-      if (!$('target').options.length)
-        $('target').innerHTML = Object.keys(r.targets).map(function (k) { return '<option value="' + k + '">' + esc(r.targets[k]) + '</option>'; }).join('');
+      mode = r.mode || 'cloud'; instantPublish = !!r.instant_publish;
       notes = r.notes;
       versions = r.versions || [];
       render();
       if (renaming === null) renderVersions();
       checkReady();
-      var busy = notes.some(function (n) { return n.status === 'queued' || n.status === 'working'; });
-      timer = setTimeout(load, busy ? 4000 : 30000);
+      var busy = notes.some(function (n) { return n.status === 'working'; });
+      var waiting = notes.some(function (n) { return /queued|requested/.test(n.status); });
+      timer = setTimeout(load, busy ? 4000 : waiting ? 15000 : 30000);
     }).catch(function (err) {
       if (err.message !== 'unauthorized') timer = setTimeout(load, 15000);
     });

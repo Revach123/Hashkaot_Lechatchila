@@ -1,27 +1,40 @@
 // סוכן העריכה של החוברת - משותף ל-/api/admin/notes (דף "השארת הערות ותיקונים") ול-/api/agent/notes (הסוכן).
 //
 // המהלך:
-//  1. משתמש מורשה בדף הניהול כותב הערה ומצרף תמונות (notes.html). ההערה נשמרת ב-D1,
-//     ומיד נשלח ל-GitHub אירוע repository_dispatch בשם booklet-note.
-//  2. ה-workflow (.github/workflows/booklet-agent.yml) מפעיל את Claude Code על המאגר: הוא קורא את ההערה
-//     והתמונות, מתקן את מקור החוברת (booklet/src), בונה את ה-PDF ובודק את התוצאה.
+//  1. משתמש מורשה בדף הניהול כותב הערה ומצרף תמונות (notes.html). ההערה נשמרת ב-D1 וממתינה לסוכן.
+//  2. הסוכן - Claude Code - קורא את ההערה והתמונות, מתקן את מקור החוברת (booklet/src), בונה את ה-PDF ובודק את התוצאה.
+//     שני מצבים (המשתנה AGENT_MODE):
+//       cloud (ברירת מחדל) - משימה מתוזמנת ב-Claude Code בענן בודקת הערות ממתינות ומטפלת בהן (על המנוי, בלי API).
+//                            ראה booklet/agent/SCHEDULED.md
+//       actions            - מיד עם השליחה נשלח ל-GitHub אירוע repository_dispatch, ו-.github/workflows/booklet-agent.yml
+//                            מריץ את הסוכן (דורש מפתח API או CLAUDE_CODE_OAUTH_TOKEN ב-GitHub).
 //  3. השינוי נדחף לענף booklet-note-N עם בקשת מיזוג (PR), וקובצי ה-PDF החדשים נשלחים חזרה לאתר
 //     כ"טיוטה" שאפשר להוריד מדף ההערות.
-//  4. "אישור ופרסום" בדף ההערות ממזג את ה-PR ל-main (והאתר מתעדכן), "ביטול" סוגר אותו.
+//  4. "אישור ופרסום" בדף ההערות ממזג את ה-PR ל-main (והאתר מתעדכן), "ביטול" סוגר אותו - מיד, אם הוגדר GH_TOKEN,
+//     ואחרת הבקשה ממתינה והסוכן מבצע אותה בריצה הבאה.
+//  5. כשגרסה מוכנה נשלח מייל לכתובת שנבחרה בטופס ("שלח לי מייל...", ברירת מחדל DEFAULT_NOTIFY)
+//     ולכתובות ב-NOTES_NOTIFY, מ-ADMIN_MAIL_FROM דרך CloudMailin.
 //  כל טיוטה מקבלת מספר גרסה ושם, וכל הגרסאות (כולל שבוטלו) נשארות זמינות להורדה בדף ההערות.
 //
 // משתנים ב-Cloudflare Pages (Settings -> Variables and Secrets):
-//   GH_TOKEN     (Secret) - GitHub fine-grained token למאגר: Contents + Pull requests = Read and write
-//   AGENT_TOKEN  (Secret) - מחרוזת אקראית ארוכה. אותו ערך בדיוק בסוד SITE_AGENT_TOKEN ב-GitHub
+//   AGENT_TOKEN  (Secret) - מחרוזת אקראית ארוכה. אותו ערך בסוד של הסוכן (בענן: סוד רשת לאתר; ב-actions: SITE_AGENT_TOKEN)
+//   GH_TOKEN     (Secret, לא חובה ב-cloud) - GitHub fine-grained token למאגר: Contents + Pull requests = Read and write.
+//                בלעדיו "אישור ופרסום" מתבצע בריצה הבאה של הסוכן ולא מיד.
+//   AGENT_MODE   (Text, לא חובה) - cloud / actions
+//   NOTES_NOTIFY (Text, לא חובה) - כתובות נוספות למייל "גרסה חדשה מוכנה", מופרדות בפסיק
 //   GH_REPO      (Text, לא חובה) - ברירת מחדל Revach123/Hashkaot_Lechatchila
 
 import { getDb } from "./_lib.js";
+import { buildSimpleMail, sendRaw, adminFrom, SITE } from "./_mail.js";
 
 export const DEFAULT_REPO = "Revach123/Hashkaot_Lechatchila";
 export const repo = (env) => String(env.GH_REPO || DEFAULT_REPO).trim();
-export const agentConfigured = (env) => !!(env.GH_TOKEN && env.AGENT_TOKEN);
+export const agentMode = (env) => (String(env.AGENT_MODE || "").trim() === "actions" ? "actions" : "cloud");
+export const agentConfigured = (env) => !!env.AGENT_TOKEN && (agentMode(env) === "cloud" || !!env.GH_TOKEN);
+export const canUseGithub = (env) => !!env.GH_TOKEN;
 
 export const TARGETS = { all: "כל הגרסאות", regular: "העיצוב הרגיל", yokra: "העיצוב המהודר (שתי הגרסאות שלו)" };
+export const DEFAULT_NOTIFY = "a033065323@gmail.com";
 export const RESULT_FILES = ["hoveret.pdf", "hoveret-yokra.pdf", "hoveret-yokra-bayit.pdf"];
 
 // ---------- טבלאות ----------
@@ -30,8 +43,9 @@ const TABLES = [
      id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, created_by TEXT, text TEXT NOT NULL,
      target TEXT, base_id INTEGER, status TEXT NOT NULL, summary TEXT, branch TEXT, pr INTEGER,
      run_url TEXT, updated_at TEXT, decided_by TEXT,
-     progress TEXT, version_no INTEGER, version_name TEXT)`,
+     progress TEXT, version_no INTEGER, version_name TEXT, notify_email TEXT)`,
   // progress: JSON { stage, items:[{text, status, note}] } - שלבי העבודה ורשימת הסעיפים
+  // notify_email: לאן לשלוח מייל "גרסה חדשה מוכנה" (נבחר בטופס; ריק = בלי מייל)
   // version_no / version_name: כל טיוטה שהסוכן מסיים היא גרסה - מספר רץ ושם (ניתן לשינוי). הגרסאות וקובצי ה-PDF שלהן נשמרים לתמיד.
   `CREATE TABLE IF NOT EXISTS booklet_files (
      id INTEGER PRIMARY KEY AUTOINCREMENT, note_id INTEGER NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL,
@@ -44,6 +58,10 @@ export async function ensureNoteTables(env) {
   if (ready) return;
   const db = getDb(env);
   await db.batch(TABLES.map((s) => db.prepare(s)));
+  // עמודות שנוספו אחרי שהטבלה כבר נוצרה באתר (נכשל בשקט אם כבר קיימות)
+  for (const col of ["notify_email TEXT"]) {
+    try { await db.prepare(`ALTER TABLE booklet_notes ADD COLUMN ${col}`).run(); } catch { /* קיימת */ }
+  }
   ready = true;
 }
 
@@ -113,9 +131,10 @@ export async function gh(env, method, path, body) {
   return { ok: res.ok, status: res.status, data };
 }
 
-/** שולח את ההערה לסוכן. מחזיר { ok } או { error } */
+/** שולח את ההערה לסוכן. מחזיר { ok } או { error }. במצב cloud - ההערה פשוט ממתינה למשימה המתוזמנת */
 export async function dispatchNote(env, noteId) {
   if (!agentConfigured(env)) return { error: "agent_not_configured" };
+  if (agentMode(env) === "cloud") return { ok: true, waiting: true };
   const r = await gh(env, "POST", "/dispatches", { event_type: "booklet-note", client_payload: { id: noteId } });
   return r.ok ? { ok: true } : { error: "github_" + r.status, detail: r.data && r.data.message };
 }
@@ -128,4 +147,69 @@ export function agentAuthorized(request, env) {
   let diff = 0;
   for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ got.charCodeAt(i);
   return diff === 0;
+}
+
+// ---------- מייל "גרסה חדשה מוכנה" ----------
+const escHtml = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/** note: שורת booklet_notes אחרי העדכון. לא זורק - כשל במייל לא עוצר את הסוכן */
+export async function notifyReady(env, note) {
+  try {
+    if (!env.CLOUDMAILIN_USERNAME || !env.CLOUDMAILIN_API_KEY) return;
+    const to = [...new Set([note.notify_email, ...String(env.NOTES_NOTIFY || "").split(/[,;\s]+/)]
+      .map((s) => String(s || "").trim().toLowerCase()).filter((s) => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(s)))];
+    if (!to.length) return;
+    let items = [];
+    try { items = (JSON.parse(note.progress || "{}").items || []); } catch { /* ריק */ }
+    const done = items.filter((i) => i.status === "done"), skipped = items.filter((i) => i.status === "skipped");
+    const link = `${SITE}/notes#n${note.id}`;
+    const title = `גרסה ${note.version_no} מוכנה - ${note.version_name || "חוברת"}`;
+    const text = `הסוכן סיים לטפל בהערה ${note.id}, והגרסה החדשה של החוברת מוכנה לבדיקה.\n` +
+      `גרסה ${note.version_no}: ${note.version_name || ""}\n\n` +
+      (done.length ? "בוצע:\n" + done.map((i) => "- " + i.text).join("\n") + "\n\n" : "") +
+      (skipped.length ? "לא בוצע:\n" + skipped.map((i) => "- " + i.text + (i.note ? " (" + i.note + ")" : "")).join("\n") + "\n\n" : "") +
+      `לצפייה, הורדה ואישור: ${link}`;
+    const li = (arr, color) => arr.map((i) => `<li style="margin:3px 0;color:${color}">${escHtml(i.text)}${i.note ? ` <span style="color:#a15c00">(${escHtml(i.note)})</span>` : ""}</li>`).join("");
+    const html = `<p style="margin:0 0 4px;color:#346d0c;font-weight:bold">גרסה חדשה של החוברת מוכנה</p>
+<h2 style="margin:0 0 14px;color:#002160;font-size:22px">גרסה ${note.version_no}: ${escHtml(note.version_name || "")}</h2>
+<p>הסוכן סיים לטפל בהערה ${note.id}.</p>
+${done.length ? `<p style="margin:14px 0 4px;font-weight:bold">בוצע:</p><ul style="margin:0;padding-right:20px">${li(done, "#18202e")}</ul>` : ""}
+${skipped.length ? `<p style="margin:14px 0 4px;font-weight:bold">לא בוצע:</p><ul style="margin:0;padding-right:20px">${li(skipped, "#5a6476")}</ul>` : ""}
+<p style="margin:24px 0 8px"><a href="${link}" style="display:inline-block;background:#346d0c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:bold">לצפייה, הורדה ואישור</a></p>
+<p style="color:#5a6476;font-size:13px">החוברת באתר לא משתנה עד האישור.</p>`;
+    // קובצי ה-PDF של הגרסה מצורפים למייל
+    const files = (await filesOf(env, [note.id])).filter((f) => f.kind === "result");
+    const attachments = [];
+    for (const f of files) {
+      const r = await readFile(env, f.id);
+      if (r) attachments.push({ name: `${PDF_TITLES[f.name] || "חוברת"} - גרסה ${note.version_no}.pdf`, ascii: `v${note.version_no}-${f.name}`, bytes: r.bytes });
+    }
+    await Promise.all(to.map(async (addr) => {
+      const opts = { from: adminFrom(env), tag: "booklet" };
+      try { await sendRaw(env, addr, mailWithAttachments(env, addr, title, text, buildSimpleMail(env, addr, title, text, html), attachments), opts); }
+      catch { await sendRaw(env, addr, buildSimpleMail(env, addr, title, text, html), opts).catch(() => {}); }   // בלי הצירופים, אם נכשל
+    }));
+  } catch { /* לא עוצר */ }
+}
+
+const PDF_TITLES = { "hoveret.pdf": "השקעה לכתחילה - חוברת", "hoveret-yokra.pdf": "השקעה לכתחילה - חוברת מהודרת", "hoveret-yokra-bayit.pdf": "השקעה לכתחילה - חוברת מהודרת להדפסה ביתית" };
+
+/** עוטף מייל פשוט (multipart/alternative מ-buildSimpleMail) ב-multipart/mixed עם קבצים מצורפים */
+function mailWithAttachments(env, to, subject, text, simple, attachments) {
+  if (!attachments.length) return simple;
+  const cut = simple.indexOf("\r\n\r\n");
+  const head = simple.slice(0, cut).split("\r\n");
+  const altType = head.find((h) => h.startsWith("Content-Type:"));
+  const top = head.filter((h) => !h.startsWith("Content-Type:"));
+  const mixed = "lhm_" + crypto.randomUUID().replace(/-/g, "");
+  const wrap = (b64) => b64.replace(/.{1,76}/g, "$&\r\n");
+  let out = top.join("\r\n") + `\r\nContent-Type: multipart/mixed; boundary="${mixed}"\r\n\r\n` +
+    `--${mixed}\r\n${altType}\r\n\r\n${simple.slice(cut + 4)}`;
+  for (const a of attachments) {
+    const enc = encodeURIComponent(a.name);
+    out += `--${mixed}\r\nContent-Type: application/pdf; name="${a.ascii}"\r\n` +
+      `Content-Disposition: attachment; filename="${a.ascii}"; filename*=UTF-8''${enc}\r\n` +
+      `Content-Transfer-Encoding: base64\r\n\r\n` + wrap(toB64(a.bytes));
+  }
+  return out + `--${mixed}--\r\n`;
 }

@@ -1,0 +1,24 @@
+# סוכן העריכה - הרצה כמשימה מתוזמנת ב-Claude Code בענן
+
+זה הקובץ שהמשימה המתוזמנת קוראת בכל הפעלה (מצב `cloud`, ברירת המחדל - ראה `functions/api/_notes.js`).
+כל הפעלה פותחת סשן חדש בסביבה "Hashkaot_Lechatchila", עם המאגר. הבקשות לאתר מקבלות את אסימון הסוכן
+אוטומטית (סוד רשת של הסביבה ל-lehathila.com), כך שאין צורך באסימון בפקודות.
+
+## מה עושים בכל הפעלה
+1. `node booklet/agent/agent.mjs next` - מחזיר JSON: `notes` (הערות בתור), `publish`, `discard`.
+   אם שלושתם ריקים - **מסיימים מיד**, בלי שום שינוי, commit או דחיפה.
+2. לכל פריט ב-`publish`: `node booklet/agent/agent.mjs publish <id>` (המשתמש אישר באתר - ממזג את בקשת המיזוג).
+   לכל פריט ב-`discard`: `node booklet/agent/agent.mjs discard <id>`.
+3. לכל הערה ב-`notes`, **לפי הסדר** (מהמספר הנמוך לגבוה):
+   1. `node booklet/agent/agent.mjs fetch <id>`
+   2. קרא את `agent-input/prompt.md` ובצע אותו במלואו: פירוק לרשימה, דיווח התקדמות (`node booklet/agent/progress.mjs`),
+      תיקונים ב-`booklet/src`, `node booklet/build.js --preview` ובדיקת העמודים, כתיבת `agent-output/title.txt` ו-`agent-output/summary.md`.
+   3. `node booklet/build.js`
+   4. `node booklet/agent/agent.mjs finish`
+   5. אם משהו נכשל ואי אפשר להשלים: `node booklet/agent/agent.mjs fail "<סיבה קצרה>"`, ועבור להערה הבאה.
+4. אחרי שסיימת את הרשימה - הרץ שוב `next`: ייתכן שנוספו הערות בזמן העבודה. חזור עד שאין עוד.
+
+## הרשאות
+- מותר לדחוף רק לענפים `booklet-note-<מספר>` (agent.mjs עושה זאת), לפתוח בקשות מיזוג ל-main,
+  ולמזג / לסגור בקשת מיזוג **רק** דרך `agent.mjs publish` / `discard` - כלומר רק אחרי אישור או ביטול באתר.
+- אין לשנות קבצים מחוץ ל-`booklet/src`, ואין לדחוף לענף אחר.
