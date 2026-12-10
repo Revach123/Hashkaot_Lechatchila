@@ -4,6 +4,14 @@
 import fs from "node:fs";
 import path from "node:path";
 
+// בענן (Claude Code) היציאה לרשת עוברת דרך proxy שמוסיף את אסימון הסוכן. ה-fetch של Node לא משתמש בו
+// מעצמו - לכן מריצים את הסקריפט מחדש עם NODE_USE_ENV_PROXY=1 (Node 22.21 ומעלה). ב-GitHub Actions אין proxy.
+if ((process.env.HTTPS_PROXY || process.env.https_proxy) && !process.env.NODE_USE_ENV_PROXY) {
+  const { spawnSync } = await import("node:child_process");
+  const r = spawnSync(process.execPath, ["--no-warnings", ...process.argv.slice(1)], { stdio: "inherit", env: { ...process.env, NODE_USE_ENV_PROXY: "1" } });
+  process.exit(r.status ?? 1);
+}
+
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..", "..");
 const file = path.join(ROOT, "agent-output", "progress.json");
 const STAGES = ["planning", "editing", "building"];
