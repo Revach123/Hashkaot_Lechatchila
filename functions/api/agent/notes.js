@@ -94,7 +94,8 @@ export async function onRequest({ request, env }) {
 
     if (request.method === "PUT") {
       const name = url.searchParams.get("name");
-      if (!RESULT_FILES.includes(name)) return json({ ok: false, error: "bad_name" }, 400, NO_STORE);
+      // סוכן מטיוטה ישנה עלול לשלוח גם עיצובים אחרים - לא נשמרים (גרסה אחת בלבד)
+      if (!RESULT_FILES.includes(name)) return json({ ok: true, ignored: true }, 200, NO_STORE);
       const bytes = new Uint8Array(await request.arrayBuffer());
       if (bytes.length < 1000 || bytes.length > 8 * 1024 * 1024) return json({ ok: false, error: "bad_size" }, 400, NO_STORE);
       await saveFile(env, id, "result", name, "application/pdf", bytes);

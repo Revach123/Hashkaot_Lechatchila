@@ -100,8 +100,13 @@ async function fetchNote() {
   // ענף: המשך לטיוטה קיימת, או ענף חדש מ-main המעודכן
   const base = data.base_branch && /^booklet-note-\d+$/.test(data.base_branch) ? data.base_branch : "";
   const branch = base || `booklet-note-${id}`;
-  if (base) { git("fetch", "origin", base); git("checkout", "-B", base, `origin/${base}`); }
-  else { try { git("fetch", "origin", "main"); git("checkout", "-B", branch, "origin/main"); } catch { git("checkout", "-B", branch); } }
+  try { git("fetch", "origin", "main"); } catch { /* בלי רשת */ }
+  if (base) {
+    git("fetch", "origin", base); git("checkout", "-f", "-B", base, `origin/${base}`);
+    // טיוטה שנפתחה לפני עדכון: הכלים וההוראות (build.js, agent/) תמיד מ-main - כדי שתיבנה רק הגרסה הביתית
+    try { git("checkout", "origin/main", "--", "booklet/build.js", "booklet/agent"); } catch { /* אין main */ }
+  }
+  else { try { git("checkout", "-f", "-B", branch, "origin/main"); } catch { git("checkout", "-f", "-B", branch); } }
   fs.writeFileSync(META, JSON.stringify({ id: Number(id), branch, base_pr: data.base_pr || null }));
   output("branch", branch);
   output("base_pr", data.base_pr || "");
