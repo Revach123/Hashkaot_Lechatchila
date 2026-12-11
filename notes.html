@@ -276,7 +276,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
     ['queued', 'בתור לסוכן'], ['reading', 'קריאת ההערות והתמונות'], ['planning', 'פירוק לרשימת תיקונים'],
     ['editing', 'ביצוע התיקונים'], ['building', 'בניית החוברת ובדיקה'], ['publishing', 'הכנת הטיוטה']
   ];
-  var PDF = { 'hoveret.pdf': 'עיצוב רגיל', 'hoveret-yokra.pdf': 'עיצוב מהודר', 'hoveret-yokra-bayit.pdf': 'החוברת (הדפסה ביתית)' };
+  var PDF = { 'hoveret.pdf': 'עיצוב רגיל', 'hoveret-yokra.pdf': 'עיצוב מהודר', 'hoveret-yokra-bayit.pdf': 'הורדת החוברת (PDF)' };
   var ACTIVE = { received: 1, queued: 1, working: 1 };
   var OPEN = { ready: 1, queued: 1, working: 1, received: 1 };      // אפשר להמשיך אותן בהערה חדשה
   var mode = 'cloud', instantPublish = false, baseTouched = false;
@@ -406,8 +406,10 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
           '<button class="rp" type="button" data-reply="' + no + '" data-id="' + nid + '" title="הערה על סעיף ' + no + '">↩ הערה</button></li>';
       }).join('') + '</ol>';
   }
+  // יש גרסה אחת בלבד: החוברת להדפסה ביתית. קבצים של עיצובים אחרים (מטיוטות ישנות) לא מוצגים
+  var MAIN_PDF = 'hoveret-yokra-bayit.pdf';
   function resultFiles(n) {
-    return (n.files || []).filter(function (f) { return f.kind === 'result'; });
+    return (n.files || []).filter(function (f) { return f.kind === 'result' && f.name === MAIN_PDF; });
   }
   function filesHtml(n, cls) {
     return resultFiles(n).map(function (f) {

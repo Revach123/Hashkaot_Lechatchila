@@ -38,7 +38,8 @@ export const canUseGithub = (env) => !!env.GH_TOKEN;
 
 export const TARGETS = { all: "כל הגרסאות", regular: "העיצוב הרגיל", yokra: "העיצוב המהודר (שתי הגרסאות שלו)" };
 export const DEFAULT_NOTIFY = "a033065323@gmail.com";
-export const RESULT_FILES = ["hoveret.pdf", "hoveret-yokra.pdf", "hoveret-yokra-bayit.pdf"];
+export const MAIN_PDF = "hoveret-yokra-bayit.pdf";            // הגרסה היחידה של החוברת
+export const RESULT_FILES = [MAIN_PDF];
 
 // ---------- טבלאות ----------
 const TABLES = [
@@ -203,7 +204,7 @@ ${skipped.length ? `<p style="margin:14px 0 4px;font-weight:bold">לא בוצע:
 <p style="margin:24px 0 8px"><a href="${link}" style="display:inline-block;background:#346d0c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:bold">לצפייה, הורדה ואישור</a></p>
 <p style="color:#5a6476;font-size:13px">החוברת באתר לא משתנה עד האישור.</p>`;
     // קובצי ה-PDF של הגרסה מצורפים למייל
-    const files = (await filesOf(env, [note.id])).filter((f) => f.kind === "result");
+    const files = (await filesOf(env, [note.id])).filter((f) => f.kind === "result" && f.name === MAIN_PDF);
     const attachments = [];
     for (const f of files) {
       const r = await readFile(env, f.id);
