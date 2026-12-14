@@ -36,7 +36,8 @@ const META = path.join(IN, "meta.json");
 const SITE = String(process.env.SITE_URL || "https://lehathila.com").replace(/\/+$/, "");
 const TOKEN = process.env.SITE_AGENT_TOKEN || "";
 const REPO = process.env.GITHUB_REPOSITORY || "Revach123/Hashkaot_Lechatchila";
-const PDFS = ["hoveret-yokra-bayit.pdf"];   // מעתה רק הגרסה להדפסה ביתית (הקודמות נשמרות כגרסאות קודמות)
+const PDFS = ["hoveret-yokra-bayit.pdf"];
+const VECTOR = "hoveret-yokra-bayit-vector.pdf";   // קובץ וקטורי לדפוס (booklet/vector.js) - לא נשמר בענף, רק נשלח לאתר   // מעתה רק הגרסה להדפסה ביתית (הקודמות נשמרות כגרסאות קודמות)
 const TARGETS = { all: "החוברת - הגרסה להדפסה ביתית (booklet/src/yokra.html עם body.home)", regular: "החוברת - הגרסה להדפסה ביתית", yokra: "החוברת - הגרסה להדפסה ביתית" };
 
 function die(msg) { console.error(msg); process.exit(1); }
@@ -107,7 +108,8 @@ async function fetchNote() {
     try { git("checkout", "origin/main", "--", "booklet/build.js", "booklet/agent"); } catch { /* אין main */ }
   }
   else { try { git("checkout", "-f", "-B", branch, "origin/main"); } catch { git("checkout", "-f", "-B", branch); } }
-  fs.writeFileSync(META, JSON.stringify({ id: Number(id), branch, base_pr: data.base_pr || null }));
+  fs.rmSync(path.join(ROOT, "booklet", VECTOR), { force: true });
+  fs.writeFileSync(META, JSON.stringify({ id: Number(id), branch, base_pr: data.base_pr || null, vector: !!data.note.vector }));
   output("branch", branch);
   output("base_pr", data.base_pr || "");
 
@@ -127,7 +129,9 @@ async function fetchNote() {
 ${n.text || "(ללא מלל - ראה התמונות המצורפות)"}
 </הערה>
 
-${imgs.length ? "## תמונות מצורפות (קרא כל אחת עם כלי Read)\n" + imgs.map((f) => `- ${f}`).join("\n") : "אין תמונות מצורפות."}
+${n.vector ? "\n**בהערה הזו התבקש גם קובץ וקטורי לבית דפוס** - finish יכין אותו אוטומטית (booklet/vector.js) מהחוברת הסופית. אין צורך לעשות דבר מעבר לכך.\n" : ""}
+${imgs.length ? "## קבצים מצורפים (קרא כל אחד עם כלי Read)\n" + imgs.map((f) => `- ${f}`).join("\n") +
+   (imgs.some((f) => f.endsWith(".pdf")) ? "\n\nקובץ PDF מצורף (למשל מכתב) שצריך להיכנס לחוברת כתמונה: `python3 booklet/agent/pdf2png.py agent-input/<file>.pdf booklet/src/img/<שם-באנגלית>.png` - ממיר ב-300dpi וחותך שוליים לבנים. אל תשתמש בצילום מסך כשיש PDF." : "") : "אין קבצים מצורפים."}
 ${chain}`;
   const STAT = { done: "בוצע", skipped: "לא בוצע", pending: "-", working: "-" };
   const history = (data.history || []).length
@@ -152,9 +156,27 @@ async function finish() {
     if (!summary && fs.existsSync(f)) summary = fs.readFileSync(f, "utf8").trim();
   summary = summary.slice(0, 7000);
 
+  // קובץ וקטורי: אם התבקש בטופס, או שהסוכן כבר הכין אותו (כשההערה ביקשה במלל)
+  const vecFile = path.join(ROOT, "booklet", VECTOR);
+  const mainPdf = path.join(ROOT, "booklet", PDFS[0]);
+  const stale = fs.existsSync(vecFile) && fs.existsSync(mainPdf) && fs.statSync(vecFile).mtimeMs < fs.statSync(mainPdf).mtimeMs;
+  if ((meta.vector && !fs.existsSync(vecFile)) || stale) {
+    if (!fs.existsSync(path.join(ROOT, "booklet", PDFS[0]))) execFileSync("node", [path.join(ROOT, "booklet", "build.js")], { cwd: ROOT, stdio: "inherit" });
+    execFileSync("node", [path.join(ROOT, "booklet", "vector.js")], { cwd: ROOT, stdio: "inherit" });
+  }
+  const uploadVector = async () => { if (fs.existsSync(vecFile)) await site("PUT", `id=${id}&name=${VECTOR}`, fs.readFileSync(vecFile), true); };
+
   // רק מקור החוברת ו-PDF נשמרים בענף
   const changed = git("status", "--porcelain", "--", "booklet/src");
   if (!changed) {
+    if (fs.existsSync(vecFile)) {
+      // בלי שינוי בחוברת, אבל התבקש קובץ וקטורי - שולחים את החוברת ואת הקובץ הווקטורי
+      for (const f of PDFS) { const p = path.join(ROOT, "booklet", f); if (fs.existsSync(p)) await site("PUT", `id=${id}&name=${f}`, fs.readFileSync(p), true); }
+      await uploadVector();
+      await report(id, "no_change", { summary: summary || "לא בוצעו שינויים בחוברת. הוכן קובץ וקטורי לבית דפוס של החוברת הנוכחית." });
+      console.log("אין שינויים - נשלח קובץ וקטורי");
+      return;
+    }
     await report(id, "no_change", { summary: summary || "לא בוצעו שינויים בחוברת." });
     console.log("אין שינויים");
     return;
@@ -180,6 +202,7 @@ async function finish() {
     const file = path.join(ROOT, "booklet", f);
     if (fs.existsSync(file)) await site("PUT", `id=${id}&name=${f}`, fs.readFileSync(file), true);
   }
+  await uploadVector();
   let title = "";
   const tf = path.join(ROOT, "agent-output", "title.txt");
   if (fs.existsSync(tf)) title = fs.readFileSync(tf, "utf8").split("\n")[0].trim().slice(0, 80);
