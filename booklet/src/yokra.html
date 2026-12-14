@@ -135,7 +135,17 @@ span[dir=ltr]{unicode-bidi:isolate;white-space:nowrap}
 .q>div{min-width:0}
 .q h3{font:700 12pt/1.4 FRL,serif;color:var(--navy);margin:0 0 1.2mm}
 .q p{margin:0 0 2mm}
-.helpbox{break-inside:avoid;text-align:center;padding:7mm 6mm 6mm;margin-top:3mm;border:.45mm solid var(--gold);outline:.18mm solid var(--gold);outline-offset:-1.6mm;background:var(--ivory)}
+.disc{break-inside:avoid;text-align:center;padding:3.5mm 4mm 2mm;margin:0 0 3mm;border:.25mm solid var(--gold)}
+.disc p{font:500 9.6pt/1.5 FRL,serif;color:var(--navy);margin:0 0 2mm;text-align:center}
+.disc p:last-child{font-weight:700}
+.disc.wide{margin:2mm 0 0;padding:3.5mm 8mm 1.5mm}
+.disc.wide p{font-size:9.6pt;line-height:1.45;margin-bottom:1.4mm}
+.page:has(.disc.wide) .h{margin-bottom:5mm}
+.page:has(.disc.wide) .q{margin-bottom:4mm}
+.page:has(.disc.wide) .q p{line-height:1.56}
+.page:has(.disc.wide) .body{bottom:19mm}
+.page:has(.disc.wide) .qa-top .h{margin-top:-2mm}
+.helpbox{break-inside:avoid;text-align:center;padding:5mm 6mm 4.5mm;margin-top:2mm;border:.45mm solid var(--gold);outline:.18mm solid var(--gold);outline-offset:-1.6mm;background:var(--ivory)}
 .helpbox h4{font:900 15pt/1.3 FRL,serif;color:var(--navy);margin:0 0 2.4mm}
 .helpbox p{text-align:center;text-wrap:balance}
 .helpbox .c{font:500 9.8pt/1.7 Heebo,sans-serif;color:var(--navy);margin:2mm 0 0}
@@ -192,6 +202,104 @@ span[dir=ltr]{unicode-bidi:isolate;white-space:nowrap}
 .home .ways4 b{color:var(--navy)}
 .home .ways4 .d{color:var(--ink)}
 .home .back .end p{color:var(--muted)}
+
+/* הערה 8 */
+.cover .hero{position:absolute;top:34mm;left:16mm;right:16mm;text-align:center}
+.cover .hero .s{display:block;direction:ltr;font:900 64pt/1.05 FRL,serif;color:var(--ivory);letter-spacing:.5pt}
+.cover .hero .m{display:block;font:900 50pt/1.15 FRL,serif;color:var(--gold-p);margin-top:2mm}
+.cover .orn.top{top:104mm}
+.cover .logo{top:116mm;width:104mm}
+.cover .auth{top:178mm}
+.home .cover .hero .s{color:var(--navy)}
+.home .cover .hero .m{color:var(--gold)}
+.q p.em{font-weight:700;color:var(--navy)}
+.q ol.regq{margin:0 0 2mm;padding:0 5mm 0 0}
+.q ol.regq li{margin:0 0 .6mm}
+.fut{margin:3mm 0 0;padding:3.5mm 7mm 1.5mm;border:.25mm solid var(--gold)}
+.fut h4{font:700 11.5pt/1.3 FRL,serif;color:var(--navy);margin:0 0 1.6mm;text-align:center}
+.fut p{font:400 9.6pt/1.5 FRL,serif;margin:0 0 1.4mm}
+.page:has(.fut) .h{margin-bottom:5mm}
+.page:has(.fut) .q{margin-bottom:4mm}
+.page:has(.fut) .q p{line-height:1.56}
+.page:has(.fut) .body{bottom:19mm}
+.qa .q p,.qa .q li{font-size:10.2pt;line-height:1.5}
+.qa .q h3{font-size:11pt;line-height:1.35}
+.qa .q{margin-bottom:3.6mm}
+.page:has(.fut) .q p{line-height:1.5}
+.page:has(.fut) .q{margin-bottom:3.6mm}
+
+/* הערה 9 */
+.cover .hero{top:26mm;left:8mm;right:8mm}
+.cover .hero .s{font-size:112pt;line-height:1;letter-spacing:-1pt}
+.cover .hero .m{font-size:96pt;line-height:1.05;margin-top:0}
+.cover .orn.top{top:132mm}
+.cover .auth{top:139mm}
+.cover .auth strong{font-size:24pt}
+.cover .logo{top:160mm;width:92mm}
+.lede::first-line{font-weight:inherit}
+.lede{font-weight:400}
+.one p{text-align:justify}
+.statement .big{text-align:center}
+.intro{font-size:12pt;line-height:1.65;text-align:justify;margin:0 0 7mm}
+.page:has(.intro) .mat{width:128mm!important}
+.plan .d+.d{margin-top:1mm}
+.call .body{top:24mm;bottom:26mm}
+.call p{font-size:14pt;line-height:1.7}
+.cta{margin:5mm 0 5mm}
+.cta .a{font:900 34pt/1.15 FRL,serif;letter-spacing:0;margin-bottom:1mm}
+.cta .b{font-size:42pt}
+.call .emph{font-size:15pt}
+.reg{margin-top:6mm}
+.reg td{font-size:12.4pt;padding:1.8mm 0}
+.reg .s{font-size:11.4pt}
+.helpbox.wide{margin-top:6mm;padding:4mm 8mm 3.5mm}
+.helpbox.wide h4 br{display:none}
+.helpbox.wide h4{font-size:15pt;margin-bottom:1.6mm}
+.helpbox.wide p{font-size:12pt;margin-bottom:1mm}
+.home .helpbox.wide p{color:var(--ink)}
+.ways4 .ic{display:inline-grid;place-items:center;width:9mm;height:9mm;background:#fff}
+.ways4 .ic svg,.phone .ic svg{width:6.4mm;height:6.4mm;fill:none;stroke:var(--navy);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.phone .phl{display:inline-flex;align-items:center;gap:2mm}
+.phone .ic{display:inline-grid;place-items:center;width:7mm;height:7mm;background:#fff}
+.page:has(.fut) .qa-top .h{margin-bottom:5mm}
+.fut p{font-size:9.4pt;line-height:1.45}
+
+/* הערה 10 */
+.statement .big{margin:0 auto 1.5mm}
+.cover .hero .m{font-size:150pt;line-height:1;margin-top:1mm;letter-spacing:-1pt}
+.cover .orn.top{top:138mm}
+.cover .auth{top:145mm}
+.cover .logo{top:170mm}
+.page:has(.fut) .q p{line-height:1.5}
+.fut h4{font-size:13pt}
+.fut p{font-size:10.6pt;line-height:1.5}
+.back .h h2{font-size:40pt}
+.phone .ext{display:block}
+.phone .fax{margin-top:1mm}
+.home .ways4 .ic,.home .phone .ic{background:var(--paper)}
+.ways4 .nd img{background:transparent}
+.back .end img.lgnew{width:110mm;margin-bottom:4mm}
+.back .end{bottom:20mm}
+.page:has(.qa-top) .q p,.page:has(.qa-top) .q li{font-size:9.7pt;line-height:1.45}
+.page:has(.qa-top) .q h3{font-size:10.6pt}
+.page:has(.qa-top) .q{margin-bottom:3mm}
+.page:has(.qa-top) .q{break-inside:auto}
+.page:has(.qa-top) .q h3{break-after:avoid}
+
+/* הערה 11 */
+.p2 .body{display:flex;flex-direction:column}
+.p2 .plan-wrap{margin-top:auto}
+.p2 .lede,.p2 .one p,.p2 .statement p:not(.big){font-size:13.6pt;line-height:1.6;color:#000}
+.p2 .one p{margin-bottom:2.4mm}
+.helpbox.wide .c{font:500 12pt/1.6 FRL,serif}
+.qa .q{display:block}
+.qa .q .qn{float:right;margin-left:2.6mm;line-height:1.25}
+.qa .q>div{display:block}
+.qa .q p,.qa .q ol{clear:right}
+.page:has(.qa-top) .q p,.page:has(.qa-top) .q li{font-size:10.5pt;line-height:1.48}
+.page:has(.qa-top) .q h3{font-size:11.5pt}
+.page:has(.fut) .q p,.page:has(.fut) .q li{font-size:11.8pt;line-height:1.48}
+.page:has(.fut) .q h3{font-size:12.8pt}
 </style>
 </head>
 <body>
@@ -199,16 +307,10 @@ span[dir=ltr]{unicode-bidi:isolate;white-space:nowrap}
 <!-- עמוד 1: שער -->
 <section class="page dark framed cover">
   <div class="bsd">בס"ד</div>
-  <img class="logo lg" src="img/logo-ivory.svg" alt="השקעה לכתחילה">
+  <div class="hero"><span class="s" dir="ltr">S&amp;P 500</span><span class="m">למהדרין</span></div>
   <div class="orn w top"><i></i><b></b><i></i></div>
-  <div class="ttl">
-    <span class="a">מסלולי פנסיה וגמל</span>
-    <span class="b">מחקי מדדים</span>
-    <span class="c">בהידור הגבוה ביותר</span>
-    <div class="rule"></div>
-    <p>ללא כל חשש איסורי ריבית ושאר איסורים, וללא הסתמכות על היתר עיסקא</p>
-  </div>
-  <div class="auth"><small>על פי קריאת</small><strong>גדולי ההוראה שליט"א</strong><div class="orn"><i></i><b></b><i></i></div></div>
+  <div class="auth"><strong>על פי קריאת גדולי ההוראה</strong></div>
+  <img class="logo lg" src="img/logo-ivory.svg" alt="השקעה לכתחילה">
   <div class="foot">
     <p class="t">רישום מקדים לציבור בני התורה המדקדקים</p>
     <p class="f">קרנות פנסיה<em>◆</em>קרנות השתלמות<em>◆</em>גמל להשקעה<em>◆</em>חיסכון לכל ילד</p>
@@ -217,50 +319,50 @@ span[dir=ltr]{unicode-bidi:isolate;white-space:nowrap}
   </div>
 </section>
 
-<!-- עמוד 2 -->
-<section class="page">
+<!-- עמוד 2: הצורך והפיתרון -->
+<section class="page p2">
   <div class="bsd">בס"ד</div>
   <div class="body">
-    <div class="h"><h2>קריאת גדולי ההוראה שליט"א</h2><div class="orn"><i></i><b></b><i></i></div></div>
-    <div class="mat" style="width:146mm"><img src="img/letter-1.jpg" alt="קריאת גדולי ההוראה שליט&quot;א"></div>
+    <div class="h"><h2>הצורך</h2><div class="orn"><i></i><b></b><i></i></div></div>
+    <p class="lede">בשנים האחרונות נפוצה מאוד שיטת ההשקעה במדדים כגון <span dir="ltr">S&amp;P 500</span>, וקיים ביקוש ציבורי רב לנהל גם את חסכונות הפנסיה ושאר קופות הגמל (חיסכון לכל ילד, קרן השתלמות, וקופת גמל) במסלולי <span dir="ltr">S&amp;P 500</span> וכדו', מכיוון שלדעת מומחים רבים בהתמדה בהשקעה זו לאורך שנים רבות הסיכוי לרווחים משמעותיים גדול יותר מהסיכון להפסד.</p>
+    <div class="one"><p>אמנם, כל ההכשרים הקיימים כיום למסלולים אלו נסמכים בהכרח על 'היתר עיסקא', היות ובדרך ההשקעה המקובלת נותר בקרן כסף מזומן רב והחברה המנהלת מלווה אותו בריבית לטובת העמיתים, ודעת גדולי ההוראה שראוי להימנע מהסתמכות על היתר עיסקא עם גופים שאינם שומרי תו"מ במקום האפשר, ושיש למצוא דרך השקעה למהדרין ללא חשש ופיקפוק.</p><p>ולכן רבים מציבור המדקדקים המעוניינים להשקיע את חסכונותיהם רק באופן שהוא לכתחילה - נאלצים להשאיר את חסכונותיהם ב'מסלולי הלכה' החשופים לרווחי מניות רק כ-50%, גם כאשר המסלולים המנייתיים מתאימים להם מבחינה פיננסית.</p></div>
+
+    <div class="statement">
+      <p class="big">מצב זה אינו הכרחי!</p>
+      <p>ניתן בהחלט לנהל מסלולי <span dir="ltr">S&amp;P 500</span> גם באופן שלא יהיה בו כל חשש ריבית, ולא יזדקקו בו כלל להיתר עיסקא!</p>
+    </div>
+
+    <div class="one"><p>כאשר פנינו לחברות והצגנו בפניהם את דרך ההשקעה לכתחילה, נענו ברצון להקים ולהכשיר מסלולים כאלו, אך דרשו הוכחה על הביקוש הציבורי למוצר כזה, קודם שישקיעו בהקמתו.</p></div>
+    <div class="plan-wrap">
+    <div class="plan-head"><h3>המתווה בקצרה</h3></div>
+    <div class="plan">
+      <div><span class="n">א</span><b>מסלולים מנייתיים</b><span class="d">כגון <span dir="ltr">S&amp;P 500</span></span><span class="d">החשיפה מבוצעת כמקובל בשוק ההון ע"י 'נגזרים' וללא החזקה ישירה של מניות</span></div>
+      <div><span class="n">ב</span><b>אג"ח ממשלות בלבד</b><span class="d">בהעדפה לאג"ח ממשלות זרות</span></div>
+      <div><span class="n">ג</span><b>ללא הלוואה בריבית</b><span class="d">לבנקים ולחברות</span></div>
+      <div><span class="n">ד</span><b>מתווה "גלאט הון"</b><span class="d">ללא צורך בהיתר עיסקא</span></div>
+    </div>
+    <p class="plan-note">ראו פירוט בשאלות ותשובות.</p>
+    </div>
   </div>
   <div class="folio"><i></i>2<i></i></div>
 </section>
 
-<!-- עמוד 3 -->
+<!-- עמוד 3: מכתב גדולי ההוראה -->
 <section class="page">
   <div class="bsd">בס"ד</div>
   <div class="body">
-    <div class="mat" style="width:134mm;margin-top:4mm"><img src="img/letter-2.jpg" alt="קריאת גדולי ההוראה שליט&quot;א"></div>
-    <div class="note"><div class="orn"><i></i><b></b><i></i></div>הדברים אינם מתייחסים לכדאיות החיסכון במסלולים בסיכון גבוה, ועל כל אחד להיוועץ ולשקול את מעשיו בכובד הראש הראוי.</div>
+    <div class="h"><h2>קריאת גדולי ההוראה שליט"א</h2><div class="orn"><i></i><b></b><i></i></div></div>
+    <p class="intro">בעקבות כך, יצאו גדולי ההוראה בקריאה לכל המעוניינים במסלולי <span dir="ltr">S&amp;P 500</span> להצטרף ולהירשם, בכדי שהחברות יכירו בביקוש הרב למסלול שיהיה כשר למהדרין ללא עיקולי ופשורי, ללא הסתמכות על היתרים, מסלול שיהיה בגדר 'לכתחילה'.</p>
+    <div class="mat" style="width:146mm"><img src="img/letter-p3-scan.png" alt="קריאת גדולי ההוראה שליט&quot;א"></div>
   </div>
   <div class="folio"><i></i>3<i></i></div>
 </section>
 
-<!-- עמוד 4: הצורך והפיתרון -->
+<!-- עמוד 4: מכתב גדולי ההוראה -->
 <section class="page">
   <div class="bsd">בס"ד</div>
   <div class="body">
-    <div class="h"><h2>הצורך</h2><div class="orn"><i></i><b></b><i></i></div></div>
-    <p class="lede">כידוע, קיים ביקוש רב לניהול כספי הפנסיה וקופות הגמל (חיסכון לכל ילד, השתלמות, וגמל להשקעה) במסלולים מחקי מדדים כגון <span dir="ltr">S&amp;P 500</span> מתוך ההנחה שבהתמדה בהשקעה כזו לאורך שנים רבות הסיכוי לרווחים משמעותיים גדול מהסיכון להפסד.</p>
-    <div class="cols"><p>אמנם, כיום כל ההכשרים הקיימים למסלולים אלו מבוססים על היתר עיסקא, כך שרבים מציבור המדקדקים המעוניינים להימנע מהסתמכות על הת"ע ולהשקיע את חסכונותיהם רק באופן שהוא לכתחילה - נאלצים להשאיר את חסכונותיהם ב'מסלולי הלכה' הישנים, גם כאשר המסלולים המנייתיים בסיכון גבוה מתאימים להם מבחינה פיננסית.</p><p>כמו"כ רבים העבירו את חסכונותיהם ממסלולי ההלכה למסלולים מנייתיים מאחר שסברו שהוא הפסד מרובה, והקלו בזה בהעדר תחליף מהודר יותר, או מחמת העדר מודעות להבדלים ברמות הכשרות שבין המסלולים.</p></div>
-
-    <div class="statement">
-      <p class="big">מצב זה אינו הכרחי!</p>
-      <p>ניתן בהחלט לנהל מסלולים מחקי מדדים גם באופן שלא יהיה בו כל חשש ריבית, ולא יזדקקו בו כלל להיתר עיסקא!</p>
-    </div>
-
-    <div class="h" style="margin-bottom:4mm"><h2>הפיתרון</h2><div class="orn"><i></i><b></b><i></i></div></div>
-    <div class="cols"><p>ואכן, כאשר פנינו לחברות והצגנו בפניהם דרכי השקעה לכתחילה, נענו ברצון להקים ולהכשיר מסלולים כאלו, אך דרשו הוכחה על הביקוש הציבורי למוצר כזה, קודם שישקיעו בהקמתו.</p><p>לשם כך אנו עורכים כעת הרשמה בכדי להביא בפני החברות את דרישת הציבור להכשרת מסלולים מחקי מדדים ברמת ההידור הגבוהה ביותר, וללא כל חשש איסורי ריבית ושאר איסורים.</p></div>
-
-    <div class="plan-head"><h3>המתווה בקצרה</h3></div>
-    <div class="plan">
-      <div><span class="n">א</span><b>מחקי מדדים מובילים</b><span class="d">כגון <span dir="ltr">S&amp;P 500</span>, מדד עולמי וכדו'</span></div>
-      <div><span class="n">ב</span><b>ללא פיקדונות בבנקים וללא הלואה</b><span class="d">בריבית לחברות</span></div>
-      <div><span class="n">ג</span><b>אג"ח ממשלות בלבד</b><span class="d">ובהעדפה לאג"ח של ממשלות זרות</span></div>
-      <div><span class="n">ד</span><b>מתווה "גלאט הון"</b><span class="d">ללא צורך בהיתר עיסקא</span></div>
-    </div>
-    <p class="plan-note">ע"פ התכנית. ראו פירוט בשאלות ותשובות.</p>
+    <div class="mat" style="width:134mm;margin-top:4mm"><img src="img/letter-p4-scan.png" alt="קריאת גדולי ההוראה שליט&quot;א"></div>
   </div>
   <div class="folio"><i></i>4<i></i></div>
 </section>
@@ -269,16 +371,14 @@ span[dir=ltr]{unicode-bidi:isolate;white-space:nowrap}
 <section class="page dark framed call">
   <div class="bsd">בס"ד</div>
   <div class="body">
-    <div class="h" style="margin-bottom:6mm"><h2>קריאת גדולי ההוראה שליט"א</h2><div class="orn"><i></i><b></b><i></i></div></div>
-    <p>גדולי ההוראה המודעים לצורך של ציבור גדול במסלולי השקעה מנייתיים לכתחילה, קוראים לכל מי שמעוניין במסלול כזה להשתתף בהרשמה, בכדי שהחברות יכירו בביקוש הרב למסלול שיהיה כשר למהדרין, ללא עיקולי ופשורי, ללא הסתמכות על התירים, מסלול שיהיה בגדר 'לכתחילה'.</p>
-    <p>ואנו פונים בקריאה נרגשת לכל המעוניינים בהשקעה במדדי שוק ההון, הן לאלו שנמנעו עד היום מהשקעה בהם בשל היעדר כשרות ברמה גבוהה ומספקת, והן לאלו שנהגו היתר עד היום בלית ברירה:</p>
+    <p>ואנו פונים בקריאה נרגשת לכל המעוניינים בהשקעה במדדי שוק ההון, הן לאלו שנמנעו עד היום מהשקעה בשל היעדר כשרות ברמה גבוהה ומספקת, והן לאלו שנהגו היתר עד היום בהעדר תחליף:</p>
     <div class="cta">
       <span class="a">היענו לקריאת גדולי ההוראה</span>
       <span class="b">הירשמו,<br>והשפיעו לדורות!</span>
       <div class="orn"><i></i><b></b><i></i></div>
     </div>
     <p class="emph">וכפי שכתבו גדולי ההוראה יש בכך זיכוי הרבים, וקידוש השם.</p>
-    <p class="zk">יש בכך זיכוי הרבים להקים מסלול שיהיה כשר בתכלית ההידור, ויש בכך קידוש ה' וריבוי כבוד שמים להראות כי רבים הם בני התורה ויראי ה' המדקדקים על כשרות ממונם שיהיה ללא חששות ומהודר בתכלית.</p>
+    <p class="zk">יש בכך זיכוי הרבים להקים מסלול שיהיה כשר בתכלית ההידור,<br>ויש בכך קידוש ה' וריבוי כבוד שמים להראות כי רבים הם בני התורה ויראי ה'<br>המדקדקים על כשרות ממונם שיהיה ללא חששות ומהודר בתכלית.</p>
     <div class="reg">
       <h3>דרכי ההרשמה</h3>
       <p class="s">ההרשמה קלה ומהירה, אינה דורשת הכנות כלשהן, ואינה מחייבת.</p>
@@ -290,6 +390,9 @@ span[dir=ltr]{unicode-bidi:isolate;white-space:nowrap}
         <tr><td class="k">בטופס ידני</td><td>אצל הרבנים המחתימים בכוללים</td></tr>
       </table>
     </div>
+    <div class="helpbox wide"><h4>מעוניין להחתים ולעזור במלאכת הקודש?</h4>
+        <p>פנו אלינו, ואנו ניצור עמכם קשר ונשלח אליכם חומרי הסברה, טפסים, ומודעות לתלייה.</p>
+        <p class="c">קו מידע: <span class="ltr">03-306-5323</span> (שלוחה 8 להשארת הודעה)<br>אימייל: <span class="ltr">a033065323@gmail.com</span></p></div>
   </div>
   <div class="folio"><i></i>5<i></i></div>
 </section>
@@ -301,15 +404,19 @@ span[dir=ltr]{unicode-bidi:isolate;white-space:nowrap}
     <div class="qa">
       <div class="qa-top"><div class="h"><h2>שאלות ותשובות</h2><div class="orn"><i></i><b></b><i></i></div></div></div>
 <div class="q"><span class="qn">1</span><div>
-<h3>באיזה מדד יושקעו נכסי המסלולים?</h3><p>ע"פ התכנית המסלולים שיוקמו יחקו מדדים מובילים, כגון <span dir="ltr">S&amp;P 500</span>, מדד עולמי וכדו'.</p><p>ככל שמספר הנרשמים יהיה גדול יותר, נוכל להכשיר מגוון רחב יותר של מסלולים בעז"ה.</p></div></div>
+<h3>באיזה מדד יושקעו נכסי המסלולים?</h3><p>ע"פ התכנית המסלולים שיוקמו יהיו של מדדים מובילים, כגון <span dir="ltr">S&amp;P 500</span>, מדד עולמי וכדו'.</p><p>ככל שמספר הנרשמים יהיה גדול יותר, נוכל בעז"ה להכשיר מגוון רחב יותר של מסלולים (כגון מסלול סולידי למבוגרים לפני פרישה).</p></div></div>
 <div class="q"><span class="qn">2</span><div>
 <h3>תחת איזו כשרות יהיו מסלולים אלו?</h3><p>ע"פ התוכנית מסלולים אלו יקבלו את הכשרות המהודרת של "גלאט הון".</p></div></div>
 <div class="q"><span class="qn">3</span><div>
-<h3>מדוע עד עתה הכשרת המסלולים מחקי המדדים צריכה להתבסס על היתר עיסקא?</h3><p>דרך ההשקעה במדדי חו"ל אינה על ידי קניית מניות אלא על ידי "נגזרים" המחקים את הפעילות של המניות וחוסכים את הצורך בהחזקת המניות עצמם (אופן פעולה זה נהוג בכל המסלולים בארץ ישראל, גם אלו שאינם כשרים, וזאת מחמת משיקולים פיננסיים). בדרך השקעה זו נותר בקרן כסף מזומן רב והחברה המנהלת מלווה אותו בריבית על ידי איגרות חוב ופיקדונות בנקאיים, לטובת העמיתים.</p><p>יש להדגיש כי חברת הפנסיה אינה לווה את כספי העמיתים, אלא מנהלת אותם כ'שומר-שכר' (ורווחיה מגיעים מגביית "דמי ניהול" בלבד), כך שהצורך בהת"ע אינו כלפי חברת הפנסיה, אלא עם החברות הלוות מקרן הפנסיה את כספי העמיתים.</p></div></div>
+<h3>מדוע עד עתה הכשרת המסלולים המנייתיים צריכה להתבסס על היתר עיסקא?</h3><p>דרך ההשקעה המקובלת במדדי חו"ל אינה על ידי קניית מניות אלא על ידי "נגזרים" (בדר"כ מסוג "חוזים עתידיים") המחקים את הפעילות של המניות וחוסכים את הצורך בהחזקת המניות עצמם. אופן פעולה זה נהוג בכל המסלולים, גם אלו שאינם כשרים, וזאת משיקולים פיננסיים, והוא בטוח לחלוטין.</p><p>בדרך השקעה זו נותר בקרן כסף מזומן רב והחברה המנהלת מלווה אותו בריבית לטובת העמיתים, על ידי איגרות חוב ופיקדונות בנקאיים (באופן ישיר או ע"י קרנות סל ונאמנות).</p><p>יש להדגיש כי חברת הפנסיה אינה לווה את כספי העמיתים, אלא מנהלת אותם כ'שומר-שכר' (ורווחיה הם מגביית "דמי ניהול" בלבד), כך שהצורך בהת"ע אינו כלפי חברת הפנסיה, אלא כלפי החברות הלוות מקרן הפנסיה את כספי העמיתים.</p></div></div>
 <div class="q"><span class="qn">4</span><div>
-<h3>מה הם המסלולים המהודרים ביותר שיש כיום?</h3><p>כיום, המסלולים המהודרים ביותר הם 'מסלולי הלכה' שבכשרות 'גלאט הון' (בכל סוגי קופות הגמל של חברת הראל וחברת מיטב, למעט 'חיסכון לכל ילד מסלול הלכה' של חברת מיטב), מסלולים אלו אינם מחזיקים במניות, אג"ח של חברות, ופקדונות בנקאיים נושאי ריבית. אלא רק בנגזרים ואג"ח ממשלתי בארץ ובחו"ל, ולדעת הרבה רבנים מסלולים אלו אינם זקוקים להת"ע.</p><p>אך מסלולים אלו מוגדרים כ"סיכון בינוני" וחשופים לרווחי מניות בכ-50%, ותשואותיהם נמוכות אפי' מממוצע המסלולים בסיכון בינוני (למעט 'חיסכון לכל ילד מסלול הלכה' של חברת הראל שהוא בחשיפה של 75% לרווחי מניות).</p><p>שאר המסלולים שבכשרות 'גלאט הון' מחזיקים גם אג"ח ופיקדונות בנקאיים נושאי ריבית על פי "היתר עיסקא פרטי" (ושאר ההכשרים סומכים גם על הת"ע כללי).</p></div></div>
+<h3>מה הם המסלולים המהודרים ביותר שיש כיום?</h3><p>כיום, המסלולים המהודרים ביותר הם 'מסלולי הלכה' שבכשרות 'גלאט הון' (בחברות הראל ומיטב, למעט 'חיסכון לכל ילד מסלול הלכה' של חברת מיטב), מסלולים אלו אינם מחזיקים במניות, אג"ח של חברות, ופיקדונות בנקאיים נושאי ריבית, אלא רק בנגזרים ואג"ח ממשלתי בארץ ובחו"ל, ולדעת רבים מסלולים אלו אינם זקוקים להת"ע.</p><p>אך מסלולים אלו מוגדרים כ"סיכון בינוני" וחשופים לרווחי מניות בכ-50% בלבד, ותשואותיהם נמוכות אפי' מממוצע המסלולים בסיכון בינוני (למעט 'חיסכון לכל ילד מסלול הלכה' של חברת הראל שהוא בחשיפה של כ-75% לרווחי מניות).</p><p>שאר המסלולים שבכשרות 'גלאט הון' (כגון מסלולי <span dir="ltr">S&amp;P 500</span>, ושאר המסלולים שאינם נקראים "מסלולי הלכה") מחזיקים גם אג"ח של חברות ופיקדונות בנקאיים נושאי ריבית על פי "היתר עיסקא פרטי" (שאר ההכשרים סומכים גם על הת"ע כללי).</p></div></div>
 <div class="q"><span class="qn">5</span><div>
-<h3>כיצד ניתן להגיע לרווחים ללא חששות ריבית ושאר איסורים?</h3><p>ע"י החזקת נגזרים מתייתר הצורך לקנות מניות, כך שאין שאלת שותפות בחברות העוברות באיסורי תורה.</p><p>ובכסף המזומן ניתן לרכוש אג"ח ממשלות שאין בהם חשש ריבית, ובהעדפה לאג"ח של ממשלות זרות, בכדי שהמסלול יהיה מהודר גם לדעות המצריכים הת"ע במדינת ישראל.</p></div></div>
+<h3>כיצד ניתן להגיע לרווחים ללא חששות ריבית ושאר איסורים?</h3><p>מאחר והדרך המקובלת להחשף לתשואות המדד היא באמצעות 'נגזרים' ולא ע"י מניות - אין שאלת שותפות בחברות העוברות באיסורי תורה.</p><p>בכסף המזומן ניתן לרכוש אג"ח ממשלות שאין בהם חשש ריבית בלבד, ובהעדפה לאג"ח של ממשלות זרות, בכדי שהמסלול יהיה מהודר גם לדעת רבים המצריכים הת"ע בהלוואה למדינת ישראל.</p></div></div>
+<div class="q"><span class="qn">6</span><div>
+<h3>האם יהיו הידורים נוספים?</h3><p>תקוותינו שנצליח להביא גם הידורים נוספים שלא היו בנמצא עד היום, כגון העדפת נגזרים מסוג 'חוזים עתידיים' על פני 'אופציות', ועוד הידורים בכדי לצאת ידי כל הדעות והשיטות, וכפי שיתאפשר.</p><p>כמובן שריבוי הנרשמים הוא שיועיל לשכנע את החברות להוסיף עוד הידורים.</p></div></div>
+<div class="q"><span class="qn">7</span><div>
+<h3>האם דרך השקעה זו הינה בטוחה?</h3><p>דרישות הכשרות אינן פוגעות בבטיחות כספי ההשקעה. וכך גם החזקת אג"ח ממשלות זרות אינה משנה את התשואה או את רמת החשיפה למט"ח.</p><p>אך ככלל, מסלולים מחקי מדדים הם מסלולים ב"סיכון גבוה", ובקריאה זו לא נכנסו גדולי ההוראה להמלצה כלשהי על כדאיות ההשקעה בשוק ההון או בכדאיות ניתוב הפנסיה להשקעה מבוססת מניות, וההרשמה מיועדת אך ורק לאותם שמבינים את משמעות ההשקעות והסיכונים שבהם, התייעצו, שקלו, והחליטו לנהל את חסכונותיהם במסלולים מחקי מדדים.</p><p class="em">אליהם אנו פונים: מהרו להירשם בכדי שנוכל לפתוח עבורכם מסלולים שהם לכתחילה.</p></div></div>
     </div>
   </div>
   <div class="folio"><i></i>6<i></i></div>
@@ -320,21 +427,24 @@ span[dir=ltr]{unicode-bidi:isolate;white-space:nowrap}
   <div class="bsd">בס"ד</div>
   <div class="body">
     <div class="qa">
-<div class="q"><span class="qn">6</span><div>
-<h3>האם יהיו הידורים נוספים?</h3><p>תקוותינו שנצליח להביא גם הידורים נוספים שלא היו בנמצא עד היום, כגון העדפת נגזרים מסוג 'חוזים עתידיים' על פני 'אופציות', ועוד הידורים בכדי לצאת ידי כל הדעות והשיטות, וכפי שיתאפשר.</p><p>כמובן שריבוי הנרשמים הוא שיועיל לשכנע את החברות להוסיף עוד הידורים.</p></div></div>
-<div class="q"><span class="qn">7</span><div>
-<h3>האם דרך השקעה זו הינה בטוחה?</h3><p>ככלל, מסלולים מחקי מדדים הם מסלולים ב"סיכון גבוה" (ראה מסגרת), אך דרישות הכשרות אינם פוגעות בבטיחות כספי ההשקעה. וכך גם החזקת אג"ח ממשלות זרות אינה משנה את רמת החשיפה למט"ח.</p></div></div>
 <div class="q"><span class="qn">8</span><div>
-<h3>ומה בנוגע לנידון של הבטחת תשואה?</h3><p>נידון זה שהתעורר בארבעת השנים האחרונות קיים רק ב"קרן פנסיה מקיפה". אמנם מאחר ובקרן המקיפה יש הלוואות בריבית למדינת ישראל ומעוד טעמים טכניים והלכתיים, אנו פועלים להכשיר עבור כספי הפנסיה בעיקר "קרן פנסיה כללית" שבה נידון זה אינו קיים.</p></div></div>
+<h3>ומה בנוגע לנידון של הבטחת תשואה?</h3><p>נידון זה שהתחדש בארבע השנים האחרונות קיים רק ב"קרן פנסיה מקיפה". אמנם מאחר ובלאו הכי בקרן פנסיה מקיפה יש הלוואות בריבית למדינת ישראל ומעוד טעמים טכניים והלכתיים, אנו פועלים להכשיר עבור כספי הפנסיה בעיקר "קרן פנסיה כללית" שבה נידון זה אינו קיים.</p></div></div>
 <div class="q"><span class="qn">9</span><div>
-<h3>האם תתאפשר גם השקעה בקרנות סל וקרנות נאמנות דרך חשבון מסחר עצמאי?</h3><p>כיום אין אף קרן סל או נאמנות שאינה מסתמכת על היתר עסקה. אנו מקווים לפעול גם בעניין זה ולהביא בשורה של קרנות סל וקרנות נאמנות המנוהלות במתווה זה, ואינן מלוות לחברות בריבית.</p></div></div>
+<h3>האם תתאפשר גם השקעה בקרנות סל וקרנות נאמנות דרך חשבון מסחר עצמאי?</h3><p>כיום אין אף קרן סל או נאמנות שאינה מסתמכת על היתר עיסקא. אנו מקווים לפעול גם בעניין זה ולהביא בשורה של קרנות סל וקרנות נאמנות המנוהלות במתווה זה ואינן מלוות לחברות בריבית.</p></div></div>
 <div class="q"><span class="qn">10</span><div>
-<h3>בנטילת הלוואת משכנתה אני מסתמך על הת"ע - האם יש לי עניין להדר בקרן הפנסיה שתהיה ללא צורך הת"ע?</h3><p>בהחלט כן. דעת גדולי ההוראה שככל וישנה אפשרות שבה אין צורך להסתמך על הת"ע - מן הראוי להדר בזה.</p><p>ולגופה של שאלה - הנידונים אינם חופפים, ובהת"ע בקרנות הפנסיה ישנם נידונים שאינם קיימים בנטילת הלוואת משכנתה (הן בהת"ע של האגחי"ם, והן בהת"ע של הפקדונות הבנקאיים).</p></div></div>
+<h3>בנטילת הלוואת משכנתה אני מסתמך על הת"ע - האם יש לי עניין להדר בקרן הפנסיה שתהיה ללא צורך בהת"ע?</h3><p>בהחלט כן. הנידונים אינם חופפים, ובכל מקרה דעת גדולי ההוראה כי ככל וישנה אפשרות שבה אין צורך להסתמך על הת"ע עם גופים שאינם שומרי תורה ומצוות - מן הראוי להדר בזה, ואין דנים אפשר משאי אפשר.</p></div></div>
 <div class="q"><span class="qn">11</span><div>
-<h3>אינני מעוניין להשקיע במדדים, אך אני רואה בחיוב את הפעילות, האם כדאי להצטרף לעצומה?</h3><p>תוכל לסייע לנו בהחתמת אלו המעוניינים בהשקעות אלו, אך העצומה מיועדת רק למעוניינים לנייד את כספי הפנסיה או הגמל שברשותם למסלולים אלו כאשר יוקמו.</p></div></div>
-      <div class="helpbox"><h4>מעוניין להחתים ולעזור<br>במלאכת הקודש?</h4>
-        <p>פנה אלינו באחד מאמצעי הקשר המופיעים מטה, ואנו ניצור עמכם קשר ונשלח אליכם חומרי הסברה, טפסים, ומודעות לתלייה.</p>
-        <p class="c">קו מידע: <span class="ltr">03-306-5323</span> (שלוחה 8 להשארת הודעה)<br>אימייל: <span class="ltr">a033065323@gmail.com</span></p></div>
+<h3>אינני מעוניין להשקיע במדדים, אך אני רואה בחיוב את הפעילות, האם כדאי להצטרף לעצומה?</h3><p>תוכל לסייע לנו בהחתמת המעוניינים בהשקעות אלו, אך העצומה מיועדת רק למעוניינים לנייד את כספי הפנסיה או שאר קופות הגמל שברשותם למסלולים אלו כאשר יוקמו.</p></div></div>
+<div class="q"><span class="qn">12</span><div>
+<h3>על אלו שאלות אתבקש לענות ברישום?</h3><ol class="regq"><li>מספר קרנות הפנסיה במשפחה.</li><li>מספר קופות החיסכון לכל ילד.</li><li>מספר קרנות ההשתלמות, ומספר קופות הגמל.</li><li>האם תרצו להשקיע באופן עצמאי בקרנות סל או נאמנות, ואם כן - איזה סכום.</li><li>האם אתם מעוניינים בהלוואות משכנתה מהודרות יותר.</li></ol></div></div>
+    </div>
+    <div class="fut">
+      <h4>למעמיקים - מהו חוזה עתידי?</h4>
+      <p>'חוזה עתידי' הוא הסכם שנחתם בין שני צדדים על קניית מוצר מסוים בתאריך עתידי, במחיר השוק הנוכחי. מדובר בחתימת חוזה בלבד, ללא העברת כספים מראש.</p>
+      <p>אמנם בדרך כלל אין העברה של המוצר עצמו, אלא הצדדים מבצעים מידי יום התחשבנות כספית ומעבירים ביניהם את פער העלייה או הירידה, כך שלמעשה המוכר ("כותב החוזה"), מתחייב לתת לקונה (במקרה זה: החברה המנהלת את קרן הפנסיה) את כל מה שיעלה המדד מתאריך החתימה ועד לתאריך פקיעת החוזה, וצד ב' מתחייב כנגדו לתת לצד א' כל מה שירד המדד בתקופת זמן זו.</p>
+      <p>קניית חוזה כזה נותנת לקונה חשיפה מלאה לשווי המדד, הן לרווח והם להפסד, וזאת מבלי להחזיק בפועל במניות, תמורת זאת הוא מתחייב לשלם למוכר בסוף התקופה סכום קבוע מראש (וכאשר המדד עולה, תשלום זה מקוזז ומופחת מהתחייבות המוכר לקונה).</p>
+      <p>בחוזים אלו (וכן במוצר דומה מאוד הנקרא "עסקת החלף שאינה במימון" מהסוג הישראלי) משתמשים כל הקרנות והמסלולים הישראליים על מדדי חו"ל, שיטה זו מלווה בביטחונות וערבויות על תשלומי עליית המדד ואינה מסכנת את כספי החוסכים.</p>
+      <p>מאחר ואין העברה של כספים מראש אין כאן הלוואה, ולדעת כל גדולי ההוראה אין בחוזים אלו חשש ריבית, אמנם, בכדי לכסות את עלות החוזה החברה מלווה בריבית את הכסף המזומן שנותר בידיה, ובנקודה זו טמון ההבדל הגדול בין המסלולים הכשרים ושאינם כשרים, וכן בין רמות הכשרות השונות. דרך ההשקעה לכתחילה תהיה ע"י הלוואה בריבית לממשלות זרות בלבד, שבזה אין חשש כלל.</p>
     </div>
   </div>
   <div class="folio"><i></i>7<i></i></div>
@@ -347,19 +457,20 @@ span[dir=ltr]{unicode-bidi:isolate;white-space:nowrap}
     <div class="h" style="margin-bottom:5mm"><h2>דרכי ההרשמה</h2><div class="orn"><i></i><b></b><i></i></div></div>
     <p class="sub">ההרשמה קלה ומהירה, אינה דורשת הכנות כלשהן, ואינה מחייבת.</p>
     <div class="phone">
-      <small>בטלפון · קו מידע והרשמה</small>
+      <small class="phl"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6.6 3.5h3l1.5 4.2-2 1.4a11 11 0 0 0 5.8 5.8l1.4-2 4.2 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg></span>בטלפון · קו מידע והרשמה</small>
       <span class="num">03-306-5323</span>
       <span class="ext">ניתן להשאיר הודעות בשלוחה 8</span>
+      <span class="ext fax">בשלוחה 7 ניתן לקבל חוברת זו דרך פקס</span>
     </div>
     <div class="ways4">
       <div><b class="nd"><img src="img/nedarim-plus.png" alt="נדרים פלוס">בנדרים פלוס</b><span class="d">קופת "השקעה לכתחילה"</span></div>
-      <div><b>במייל</b><span class="d">שילחו מייל ל: <span class="ltr">a033065323@gmail.com</span><br>וכתבו בשורת הנושא: "הצטרפות"</span></div>
-      <div><b>באתר</b><span class="d">"השקעה לכתחילה"</span></div>
-      <div><b>בטופס ידני</b><span class="d">אצל הרבנים המחתימים בכוללים</span></div>
+      <div><b class="nd"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg></span>במייל</b><span class="d">שילחו מייל ל: <span class="ltr">a033065323@gmail.com</span><br>וכתבו בשורת הנושא: "הצטרפות"</span></div>
+      <div><b class="nd"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9M12 3c-2.6 2.6-3.8 5.6-3.8 9s1.2 6.4 3.8 9"/></svg></span>באתר</b><span class="d">"השקעה לכתחילה"</span></div>
+      <div><b class="nd"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 14.5h7M9 18h4"/></svg></span>בטופס ידני</b><span class="d">אצל הרבנים המחתימים בכוללים</span></div>
     </div>
   </div>
   <div class="end">
-    <img class="lg" src="img/logo-ivory.svg" alt="השקעה לכתחילה">
+    <img class="lgnew" src="img/logo-new.png" alt="השקעה לכתחילה">
     <p>מדובר ברישום בלבד, הרישום אינו מחייב, ואין לראות בדברים המלצה, שיווק, או ייעוץ השקעות, או תחליף לשיקול דעת עצמאי.</p>
   </div>
 </section>
