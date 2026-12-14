@@ -39,7 +39,8 @@ export const canUseGithub = (env) => !!env.GH_TOKEN;
 export const TARGETS = { all: "כל הגרסאות", regular: "העיצוב הרגיל", yokra: "העיצוב המהודר (שתי הגרסאות שלו)" };
 export const DEFAULT_NOTIFY = "a033065323@gmail.com";
 export const MAIN_PDF = "hoveret-yokra-bayit.pdf";            // הגרסה היחידה של החוברת
-export const RESULT_FILES = [MAIN_PDF];
+export const VECTOR_PDF = "hoveret-yokra-bayit-vector.pdf";   // קובץ וקטורי לבית דפוס (טקסט כקווים) - לפי בקשה
+export const RESULT_FILES = [MAIN_PDF, VECTOR_PDF];
 
 // ---------- טבלאות ----------
 const TABLES = [
@@ -78,7 +79,7 @@ export async function ensureNoteTables(env) {
   const db = getDb(env);
   await db.batch(TABLES.map((s) => db.prepare(s)));
   // עמודות שנוספו אחרי שהטבלה כבר נוצרה באתר (נכשל בשקט אם כבר קיימות)
-  for (const col of ["notify_email TEXT", "mail_log TEXT"]) {
+  for (const col of ["notify_email TEXT", "mail_log TEXT", "vector INTEGER"]) {
     try { await db.prepare(`ALTER TABLE booklet_notes ADD COLUMN ${col}`).run(); } catch { /* קיימת */ }
   }
   ready = true;
@@ -189,26 +190,27 @@ export async function notifyReady(env, note, onlyTo) {
     try { items = (JSON.parse(note.progress || "{}").items || []); } catch { /* ריק */ }
     const done = items.filter((i) => i.status === "done"), skipped = items.filter((i) => i.status === "skipped");
     const link = `${SITE}/notes#n${note.id}`;
-    const title = `גרסה ${note.version_no} מוכנה - ${note.version_name || "חוברת"}`;
+    const vtag = note.version_no ? `גרסה ${note.version_no}` : `הערה ${note.id}`;
+    const title = note.version_no ? `גרסה ${note.version_no} מוכנה - ${note.version_name || "חוברת"}` : `קובצי החוברת מוכנים (הערה ${note.id})`;
     const text = `הסוכן סיים לטפל בהערה ${note.id}, והגרסה החדשה של החוברת מוכנה לבדיקה.\n` +
-      `גרסה ${note.version_no}: ${note.version_name || ""}\n\n` +
+      (note.version_no ? `גרסה ${note.version_no}: ${note.version_name || ""}\n\n` : "\n") +
       (done.length ? "בוצע:\n" + done.map((i) => "- " + i.text).join("\n") + "\n\n" : "") +
       (skipped.length ? "לא בוצע:\n" + skipped.map((i) => "- " + i.text + (i.note ? " (" + i.note + ")" : "")).join("\n") + "\n\n" : "") +
       `לצפייה, הורדה ואישור: ${link}`;
     const li = (arr, color) => arr.map((i) => `<li style="margin:3px 0;color:${color}">${escHtml(i.text)}${i.note ? ` <span style="color:#a15c00">(${escHtml(i.note)})</span>` : ""}</li>`).join("");
     const html = `<p style="margin:0 0 4px;color:#346d0c;font-weight:bold">גרסה חדשה של החוברת מוכנה</p>
-<h2 style="margin:0 0 14px;color:#002160;font-size:22px">גרסה ${note.version_no}: ${escHtml(note.version_name || "")}</h2>
+<h2 style="margin:0 0 14px;color:#002160;font-size:22px">${note.version_no ? `גרסה ${note.version_no}: ${escHtml(note.version_name || "")}` : "קובצי החוברת מוכנים"}</h2>
 <p>הסוכן סיים לטפל בהערה ${note.id}.</p>
 ${done.length ? `<p style="margin:14px 0 4px;font-weight:bold">בוצע:</p><ul style="margin:0;padding-right:20px">${li(done, "#18202e")}</ul>` : ""}
 ${skipped.length ? `<p style="margin:14px 0 4px;font-weight:bold">לא בוצע:</p><ul style="margin:0;padding-right:20px">${li(skipped, "#5a6476")}</ul>` : ""}
 <p style="margin:24px 0 8px"><a href="${link}" style="display:inline-block;background:#346d0c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:bold">לצפייה, הורדה ואישור</a></p>
 <p style="color:#5a6476;font-size:13px">החוברת באתר לא משתנה עד האישור.</p>`;
     // קובצי ה-PDF של הגרסה מצורפים למייל
-    const files = (await filesOf(env, [note.id])).filter((f) => f.kind === "result" && f.name === MAIN_PDF);
+    const files = (await filesOf(env, [note.id])).filter((f) => f.kind === "result" && RESULT_FILES.includes(f.name));
     const attachments = [];
     for (const f of files) {
       const r = await readFile(env, f.id);
-      if (r) attachments.push({ name: `${PDF_TITLES[f.name] || "חוברת"} - גרסה ${note.version_no}.pdf`, ascii: `v${note.version_no}-${f.name}`, bytes: r.bytes });
+      if (r) attachments.push({ name: `${PDF_TITLES[f.name] || "חוברת"} - ${vtag}.pdf`, ascii: `${note.version_no ? "v" + note.version_no : "n" + note.id}-${f.name}`, bytes: r.bytes });
     }
     await Promise.all(to.map(async (addr) => {
       const opts = { from: adminFrom(env), tag: "booklet" };
@@ -222,7 +224,7 @@ ${skipped.length ? `<p style="margin:14px 0 4px;font-weight:bold">לא בוצע:
   } catch (e) { return finish(false, "שגיאה: " + String(e.message || e).slice(0, 200)); }
 }
 
-const PDF_TITLES = { "hoveret.pdf": "השקעה לכתחילה - חוברת", "hoveret-yokra.pdf": "השקעה לכתחילה - חוברת מהודרת", "hoveret-yokra-bayit.pdf": "השקעה לכתחילה - חוברת מהודרת להדפסה ביתית" };
+const PDF_TITLES = { "hoveret.pdf": "השקעה לכתחילה - חוברת", "hoveret-yokra.pdf": "השקעה לכתחילה - חוברת מהודרת", "hoveret-yokra-bayit.pdf": "השקעה לכתחילה - חוברת", "hoveret-yokra-bayit-vector.pdf": "השקעה לכתחילה - קובץ וקטורי לדפוס" };
 
 /** עוטף מייל פשוט (multipart/alternative מ-buildSimpleMail) ב-multipart/mixed עם קבצים מצורפים */
 function mailWithAttachments(env, to, subject, text, simple, attachments) {

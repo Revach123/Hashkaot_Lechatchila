@@ -218,6 +218,9 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
           <label><input type="checkbox" id="notifyOn" checked> שלח לי מייל כשהגרסה החדשה מוכנה (עם קובצי ה-PDF)</label>
           <input type="email" id="notifyTo" placeholder="כתובת מייל">
         </div>
+        <div class="notify">
+          <label><input type="checkbox" id="vectorOn"> להכין גם קובץ וקטורי לבית דפוס (הטקסט כקווים, בלי תלות בגופנים)</label>
+        </div>
         <div class="actions">
           <button class="btn btn-green" id="send" type="submit">שליחה לסוכן</button>
           <span class="msg" id="msg"></span>
@@ -276,7 +279,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
     ['queued', 'בתור לסוכן'], ['reading', 'קריאת ההערות והתמונות'], ['planning', 'פירוק לרשימת תיקונים'],
     ['editing', 'ביצוע התיקונים'], ['building', 'בניית החוברת ובדיקה'], ['publishing', 'הכנת הטיוטה']
   ];
-  var PDF = { 'hoveret.pdf': 'עיצוב רגיל', 'hoveret-yokra.pdf': 'עיצוב מהודר', 'hoveret-yokra-bayit.pdf': 'הורדת החוברת (PDF)' };
+  var PDF = { 'hoveret.pdf': 'עיצוב רגיל', 'hoveret-yokra.pdf': 'עיצוב מהודר', 'hoveret-yokra-bayit.pdf': 'הורדת החוברת (PDF)', 'hoveret-yokra-bayit-vector.pdf': 'קובץ וקטורי לדפוס' };
   var ACTIVE = { received: 1, queued: 1, working: 1 };
   var OPEN = { ready: 1, queued: 1, working: 1, received: 1 };      // אפשר להמשיך אותן בהערה חדשה
   var mode = 'cloud', instantPublish = false, baseTouched = false;
@@ -347,16 +350,17 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
   $('form').addEventListener('submit', function (e) {
     e.preventDefault();
     var text = $('text').value.trim();
+    if (!text && !images.length && $('vectorOn').checked) text = 'להכין קובץ וקטורי לבית דפוס של החוברת.';
     if (!text && !images.length) { say('כתבו הערה או צרפו תמונה', 'err'); return; }
     var notifyEmail = $('notifyOn').checked ? $('notifyTo').value.trim() : '';
     if ($('notifyOn').checked && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(notifyEmail)) { say('כתובת המייל אינה תקינה', 'err'); $('notifyTo').focus(); return; }
     if (notifyEmail) localStorage.setItem(NOTIFY_KEY, notifyEmail);
     $('send').disabled = true; say('שולח...');
     api(API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: text, target: 'all', base_id: $('base').value || null, images: images, notify_email: notifyEmail }) })
+      body: JSON.stringify({ text: text, target: 'all', base_id: $('base').value || null, images: images, notify_email: notifyEmail, vector: $('vectorOn').checked }) })
       .then(function (r) {
         if (!r.ok) throw new Error(r.error || 'error');
-        $('text').value = ''; images = []; drawThumbs(); baseTouched = false;
+        $('text').value = ''; images = []; drawThumbs(); baseTouched = false; $('vectorOn').checked = false;
         say(!r.sent ? 'הערה #' + r.id + ' נשמרה, אך לא נשלחה לסוכן (' + (r.error || '') + ').'
           : mode === 'cloud' ? 'הערה #' + r.id + ' נכנסה לתור. הסוכן יתחיל לטפל בה בבדיקה הבאה שלו (עד כשעה). אפשר לעקוב כאן.'
           : 'הערה #' + r.id + ' נשלחה לסוכן. אפשר לעקוב אחרי ההתקדמות למטה.', r.sent ? 'ok' : 'err');
@@ -407,9 +411,10 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
       }).join('') + '</ol>';
   }
   // יש גרסה אחת בלבד: החוברת להדפסה ביתית. קבצים של עיצובים אחרים (מטיוטות ישנות) לא מוצגים
-  var MAIN_PDF = 'hoveret-yokra-bayit.pdf';
+  var MAIN_PDF = 'hoveret-yokra-bayit.pdf', VECTOR_PDF = 'hoveret-yokra-bayit-vector.pdf';
   function resultFiles(n) {
-    return (n.files || []).filter(function (f) { return f.kind === 'result' && f.name === MAIN_PDF; });
+    return (n.files || []).filter(function (f) { return f.kind === 'result' && (f.name === MAIN_PDF || f.name === VECTOR_PDF); })
+      .sort(function (a, b) { return a.name === MAIN_PDF ? -1 : b.name === MAIN_PDF ? 1 : 0; });
   }
   function filesHtml(n, cls) {
     return resultFiles(n).map(function (f) {
@@ -437,7 +442,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
       '<div class="nh"><span class="num">הערה #' + n.id + '</span>' + (n.created_by ? '<span class="who" title="נכתבה ע&quot;י">' + esc(n.created_by) + '</span>' : '') +
       (n.version_no ? '<span class="vtag">גרסה ' + n.version_no + ' · ' + esc(n.version_name) + '</span>' : '') +
       '<span class="meta">' + d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + '</span>' +
-      (n.base_id ? '<span class="ref">המשך ל<a href="#n' + n.base_id + '">הערה #' + n.base_id + '</a></span>' : '') + '<span class="sp"></span>' +
+      (n.vector ? '<span class="ref">+ קובץ וקטורי</span>' : '') + (n.base_id ? '<span class="ref">המשך ל<a href="#n' + n.base_id + '">הערה #' + n.base_id + '</a></span>' : '') + '<span class="sp"></span>' +
       '<span class="badge ' + st[1] + '">' + (live ? '<span class="spin lg"></span>' : '') + st[0] + '</span></div>' +
       '<div class="nb"><div>' +
         '<p class="sec">ההערה</p><div class="orig">' + (esc(n.text) || '<span style="color:var(--muted)">(תמונות בלבד)</span>') + '</div>' +
