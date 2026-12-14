@@ -86,7 +86,7 @@ export async function onRequest({ request, env }) {
       });
       return json({
         ok: true,
-        note: { id: note.id, text: note.text, target: note.target, created_by: note.created_by, created_at: note.created_at, status: note.status },
+        note: { id: note.id, text: note.text, target: note.target, created_by: note.created_by, created_at: note.created_at, status: note.status, vector: !!note.vector },
         base_branch: baseBranch, base_pr: note.base_id ? (await db.prepare(`SELECT pr FROM booklet_notes WHERE id = ?`).bind(note.base_id).first() || {}).pr || null : null,
         chain, images, history,
       }, 200, NO_STORE);
@@ -129,6 +129,9 @@ export async function onRequest({ request, env }) {
       if ((b.status === "published" || b.status === "discarded") && note.pr)
         await db.prepare(`UPDATE booklet_notes SET status = ?, updated_at = ? WHERE pr = ?`).bind(b.status, now(), note.pr).run();
       // מייל "גרסה חדשה מוכנה"
+      // בלי שינוי בחוברת, אבל הוכנו קבצים (למשל קובץ וקטורי) - גם אז נשלח מייל
+      if (b.status === "no_change" && note.status !== "no_change" && (await filesOf(env, [id])).some((f) => f.kind === "result"))
+        await notifyReady(env, await db.prepare(`SELECT * FROM booklet_notes WHERE id = ?`).bind(id).first());
       if (b.status === "ready" && note.status !== "ready")
         await notifyReady(env, await db.prepare(`SELECT * FROM booklet_notes WHERE id = ?`).bind(id).first());
       // טיוטה שהמשיכו אותה - הטיוטה הקודמת מוחלפת בחדשה

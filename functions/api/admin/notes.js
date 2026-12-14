@@ -1,7 +1,7 @@
 // /api/admin/notes - הערות ותיקונים לחוברת (notes.html). מוגן כמו דף הניהול - ראה _auth.js, ומהלך הסוכן - ../_notes.js
 //   GET                         - ההערות האחרונות והקבצים שלהן
 //   GET ?file=ID                - תמונה מצורפת / PDF של טיוטה (&download=1 להורדה)
-//   POST {text, target, base_id, notify_email, images:[{name, data:"data:image/...;base64,..."}]} - הערה חדשה, נשלחת לסוכן
+//   POST {text, target, base_id, notify_email, vector, images:[{name, data:"data:image/...;base64,..."}]} - הערה חדשה, נשלחת לסוכן
 //        notify_email: לאן לשלוח מייל כשהגרסה מוכנה (ריק = בלי מייל)
 //   POST ?action=publish&id=N   - אישור: מיזוג הטיוטה לאתר (בלי GH_TOKEN - נרשם, והסוכן ממזג בריצה הבאה)
 //   POST ?action=discard&id=N   - ביטול הטיוטה (כנ"ל)
@@ -20,7 +20,8 @@ const MAX_IMAGES = 12, MAX_IMAGE = 4 * 1024 * 1024, MAX_TEXT = 20000;
 const PDF_NAMES = {
   "hoveret.pdf": "חוברת - עיצוב רגיל",
   "hoveret-yokra.pdf": "חוברת - עיצוב מהודר",
-  "hoveret-yokra-bayit.pdf": "חוברת - מהודר להדפסה ביתית",
+  "hoveret-yokra-bayit.pdf": "השקעה לכתחילה - חוברת",
+  "hoveret-yokra-bayit-vector.pdf": "השקעה לכתחילה - קובץ וקטורי לדפוס",
 };
 
 export async function onRequest({ request, env }) {
@@ -184,8 +185,8 @@ export async function onRequest({ request, env }) {
       decoded.push({ name: `image-${i + 1}.${ext}`, mime: m[1], bytes });
     }
 
-    const res = await db.prepare(`INSERT INTO booklet_notes (created_at, created_by, text, target, base_id, status, updated_at, notify_email) VALUES (?,?,?,?,?,?,?,?)`)
-      .bind(nowIso(), auth.user, text, target, baseId, "received", nowIso(), notify || null).run();
+    const res = await db.prepare(`INSERT INTO booklet_notes (created_at, created_by, text, target, base_id, status, updated_at, notify_email, vector) VALUES (?,?,?,?,?,?,?,?,?)`)
+      .bind(nowIso(), auth.user, text, target, baseId, "received", nowIso(), notify || null, body.vector ? 1 : 0).run();
     const noteId = res.meta.last_row_id;
     for (const d of decoded) await saveFile(env, noteId, "image", d.name, d.mime, d.bytes);
 
