@@ -5,6 +5,7 @@
 //   node booklet/agent/agent.mjs fetch <id>     - מוריד את ההערה והתמונות ל-agent-input/, כותב agent-input/prompt.md,
 //                                                 מכין את הענף (חדש, או המשך של טיוטה קיימת) ומדווח "בטיפול"
 //   node booklet/agent/agent.mjs finish         - שומר את השינויים בענף, פותח בקשת מיזוג, מעלה את ה-PDF לאתר ומדווח "מוכן"
+//                                                 (הערה לאתר: ענף site-note-N, צילומי מסך של האתר במקום PDF)
 //   node booklet/agent/agent.mjs fail [סיבה]    - מדווח לאתר על שגיאה בהערה הנוכחית
 //   node booklet/agent/agent.mjs publish <id>   - ממזג את הטיוטה ל-main (אחרי אישור באתר) ומדווח "פורסם"
 //   node booklet/agent/agent.mjs discard <id>   - סוגר את בקשת המיזוג ומדווח "בוטל"
@@ -38,7 +39,11 @@ const TOKEN = process.env.SITE_AGENT_TOKEN || "";
 const REPO = process.env.GITHUB_REPOSITORY || "Revach123/Hashkaot_Lechatchila";
 const PDFS = ["hoveret-yokra-bayit.pdf"];
 const VECTOR = "hoveret-yokra-bayit-vector.pdf";   // קובץ וקטורי לדפוס (booklet/vector.js) - לא נשמר בענף, רק נשלח לאתר   // מעתה רק הגרסה להדפסה ביתית (הקודמות נשמרות כגרסאות קודמות)
-const TARGETS = { all: "החוברת - הגרסה להדפסה ביתית (booklet/src/yokra.html עם body.home)", regular: "החוברת - הגרסה להדפסה ביתית", yokra: "החוברת - הגרסה להדפסה ביתית" };
+const TARGETS = { all: "החוברת - הגרסה להדפסה ביתית (booklet/src/yokra.html עם body.home)", regular: "החוברת - הגרסה להדפסה ביתית", yokra: "החוברת - הגרסה להדפסה ביתית", site: "האתר (index.html)" };
+// הערה לאתר: הקבצים שהסוכן רשאי לשנות, וצילומי המסך שנשלחים לבדיקה (booklet/agent/site-shot.mjs)
+const SITE_PATHS = ["index.html", "privacy.html", "letters", "logo.svg", "logo.png", "fonts"];
+const SITE_SHOTS = ["site-desktop.jpg", "site-mobile.jpg"];
+const BRANCH_RE = /^(booklet|site)-note-\d+$/;
 
 function die(msg) { console.error(msg); process.exit(1); }
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
@@ -49,7 +54,7 @@ const noteId = () => String(process.argv[3] || process.env.NOTE_ID || readMeta()
 async function site(method, query, body, raw) {
   const headers = {};
   if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
-  if (body) headers["Content-Type"] = raw ? "application/pdf" : "application/json";
+  if (body) headers["Content-Type"] = raw ? (/\.jpe?g(&|$)/.test(query) ? "image/jpeg" : "application/pdf") : "application/json";
   const res = await fetch(`${SITE}/api/agent/notes?${query}`, { method, headers, body: raw ? body : body ? JSON.stringify(body) : undefined });
   if (res.status === 401) throw new Error("האתר דחה את הסוכן (401): אסימון הסוכן לא הוגדר או לא תואם ל-AGENT_TOKEN ב-Cloudflare");
   if (!res.ok) throw new Error(`${method} ${query}: ${res.status} ${await res.text().catch(() => "")}`);
@@ -99,17 +104,18 @@ async function fetchNote() {
   }
 
   // ענף: המשך לטיוטה קיימת, או ענף חדש מ-main המעודכן
-  const base = data.base_branch && /^booklet-note-\d+$/.test(data.base_branch) ? data.base_branch : "";
-  const branch = base || `booklet-note-${id}`;
+  const isSite = data.note.target === "site";
+  const base = data.base_branch && BRANCH_RE.test(data.base_branch) ? data.base_branch : "";
+  const branch = base || `${isSite ? "site" : "booklet"}-note-${id}`;
   try { git("fetch", "origin", "main"); } catch { /* בלי רשת */ }
   if (base) {
     git("fetch", "origin", base); git("checkout", "-f", "-B", base, `origin/${base}`);
     // טיוטה שנפתחה לפני עדכון: הכלים וההוראות (build.js, agent/) תמיד מ-main - כדי שתיבנה רק הגרסה הביתית
-    try { git("checkout", "origin/main", "--", "booklet/build.js", "booklet/agent"); } catch { /* אין main */ }
+    try { git("checkout", "origin/main", "--", "booklet/build.js", "booklet/vector.js", "booklet/trace.py", "booklet/agent"); } catch { /* אין main */ }
   }
   else { try { git("checkout", "-f", "-B", branch, "origin/main"); } catch { git("checkout", "-f", "-B", branch); } }
   fs.rmSync(path.join(ROOT, "booklet", VECTOR), { force: true });
-  fs.writeFileSync(META, JSON.stringify({ id: Number(id), branch, base_pr: data.base_pr || null, vector: !!data.note.vector }));
+  fs.writeFileSync(META, JSON.stringify({ id: Number(id), branch, base_pr: data.base_pr || null, vector: !isSite && !!data.note.vector, site: isSite }));
   output("branch", branch);
   output("base_pr", data.base_pr || "");
 
@@ -118,7 +124,7 @@ async function fetchNote() {
     ? "\n## הערות קודמות שכבר טופלו בטיוטה הזו (להקשר בלבד - כבר בוצעו)\n" +
       data.chain.map((c) => `### הערה ${c.id}\n${c.text}\n${c.summary ? `\nמה בוצע: ${c.summary}\n` : ""}`).join("\n")
     : "";
-  const prompt = fs.readFileSync(path.join(ROOT, "booklet", "agent", "PROMPT.md"), "utf8") + `
+  const prompt = fs.readFileSync(path.join(ROOT, "booklet", "agent", isSite ? "SITE_PROMPT.md" : "PROMPT.md"), "utf8") + `
 ---
 
 # ההערה לטיפול (מספר ${n.id})
@@ -129,12 +135,12 @@ async function fetchNote() {
 ${n.text || "(ללא מלל - ראה התמונות המצורפות)"}
 </הערה>
 
-${n.vector ? "\n**בהערה הזו התבקש גם קובץ וקטורי לבית דפוס** - finish יכין אותו אוטומטית (booklet/vector.js) מהחוברת הסופית. אין צורך לעשות דבר מעבר לכך.\n" : ""}
+${n.vector && !isSite ? "\n**בהערה הזו התבקש גם קובץ וקטורי לבית דפוס** - finish יכין אותו אוטומטית (booklet/vector.js) מהחוברת הסופית. אין צורך לעשות דבר מעבר לכך.\n" : ""}
 ${imgs.length ? "## קבצים מצורפים (קרא כל אחד עם כלי Read)\n" + imgs.map((f) => `- ${f}`).join("\n") +
    (imgs.some((f) => f.endsWith(".pdf")) ? "\n\nקובץ PDF מצורף (למשל מכתב) שצריך להיכנס לחוברת כתמונה: `python3 booklet/agent/pdf2png.py agent-input/<file>.pdf booklet/src/img/<שם-באנגלית>.png` - ממיר ב-300dpi וחותך שוליים לבנים. אל תשתמש בצילום מסך כשיש PDF." : "") : "אין קבצים מצורפים."}
 ${chain}`;
   const STAT = { done: "בוצע", skipped: "לא בוצע", pending: "-", working: "-" };
-  const history = (data.history || []).length
+  const history = (data.history || []).length && !isSite
     ? "\n## הערות קודמות - לעיון בלבד, כדי להבין הפניות כמו \"הערה 12\" או \"סעיף 12.3\"\n" +
       data.history.map((h) => `- הערה ${h.id} (${h.status}): ${h.text.replace(/\s+/g, " ").slice(0, 300)}` +
         h.items.map((it, k) => `\n  - ${h.id}.${k + 1} ${it.text} [${STAT[it.status] || it.status}]`).join("")).join("\n")
@@ -155,6 +161,8 @@ async function finish() {
   for (const f of [path.join(ROOT, "agent-output", "summary.md"), path.join(IN, "claude-output.txt")])
     if (!summary && fs.existsSync(f)) summary = fs.readFileSync(f, "utf8").trim();
   summary = summary.slice(0, 7000);
+
+  if (meta.site) return finishSite(id, branch, basePr, summary);
 
   // קובץ וקטורי: אם התבקש בטופס, או שהסוכן כבר הכין אותו (כשההערה ביקשה במלל)
   const vecFile = path.join(ROOT, "booklet", VECTOR);
@@ -210,6 +218,34 @@ async function finish() {
   console.log(`טיוטה מוכנה: הערה ${id}, PR ${pr}`);
 }
 
+// ---------- finish - הערה לאתר ----------
+async function finishSite(id, branch, basePr, summary) {
+  const changed = git("status", "--porcelain", "--", ...SITE_PATHS);
+  if (!changed) { await report(id, "no_change", { summary: summary || "לא בוצעו שינויים באתר." }); console.log("אין שינויים באתר"); return; }
+  await report(id, "working", { progress: { stage: "publishing" } }).catch(() => {});
+  // צילומי מסך של הטיוטה - מחשב וטלפון
+  execFileSync("node", [path.join(ROOT, "booklet", "agent", "site-shot.mjs")], { cwd: ROOT, stdio: "inherit" });
+  git("add", "-A", "--", ...SITE_PATHS);
+  git("commit", "-m", `אתר: תיקונים לפי הערה ${id}\n\n${summary.slice(0, 2000)}`);
+  git("push", "origin", `HEAD:refs/heads/${branch}`);
+  let pr = basePr;
+  if (!pr) {
+    pr = (await githubApi("POST", "/pulls", {
+      title: `אתר: תיקונים לפי הערה ${id}`, head: branch, base: "main",
+      body: `טיוטה לאתר שהכין הסוכן לפי הערה ${id} מדף "השארת הערות ותיקונים".\nאישור ופרסום - מדף ההערות באתר.\n\n${summary}`,
+    })).number;
+  } else await githubApi("POST", `/issues/${pr}/comments`, { body: `עדכון לפי הערה ${id}:\n\n${summary}` }).catch(() => {});
+  for (const f of SITE_SHOTS) {
+    const p = path.join(ROOT, "agent-output", f);
+    if (fs.existsSync(p)) await site("PUT", `id=${id}&name=${f}`, fs.readFileSync(p), true);
+  }
+  let title = "";
+  const tf = path.join(ROOT, "agent-output", "title.txt");
+  if (fs.existsSync(tf)) title = fs.readFileSync(tf, "utf8").split("\n")[0].trim().slice(0, 80);
+  await report(id, "ready", { summary, branch, pr, title });
+  console.log(`טיוטת אתר מוכנה: הערה ${id}, PR ${pr}`);
+}
+
 // ---------- fail ----------
 async function fail() {
   const id = String(process.env.NOTE_ID || readMeta().id || "");
@@ -227,7 +263,7 @@ async function decide(action) {
   const pending = await (await site("GET", "pending=1")).json();
   const item = (pending[action] || []).find((x) => String(x.id) === id);
   if (!item || !item.pr) die(`הערה ${id} לא ממתינה ל-${action}`);
-  if (action === "publish") await githubApi("PUT", `/pulls/${item.pr}/merge`, { merge_method: "squash", commit_title: `חוברת: תיקונים לפי הערה ${id}` });
+  if (action === "publish") await githubApi("PUT", `/pulls/${item.pr}/merge`, { merge_method: "squash", commit_title: `${item.target === "site" ? "אתר" : "חוברת"}: תיקונים לפי הערה ${id}` });
   else await githubApi("PATCH", `/pulls/${item.pr}`, { state: "closed" });
   await report(id, action === "publish" ? "published" : "discarded");
   console.log(`${action === "publish" ? "פורסם" : "בוטל"}: הערה ${id}, PR ${item.pr}`);

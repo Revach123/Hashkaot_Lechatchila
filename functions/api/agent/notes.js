@@ -4,11 +4,11 @@
 //   GET  ?file=ID               - תוכן תמונה מצורפת
 //   POST ?id=N  {status, summary, branch, pr, run_url, progress, title}  - עדכון מצב (working / ready / no_change / error)
 //               progress: { stage, items } - שלב העבודה ורשימת הסעיפים. מתמזג עם הקיים (שדה שלא נשלח נשמר)
-//   PUT  ?id=N&name=hoveret.pdf - העלאת PDF של הטיוטה (גוף הבקשה = הקובץ)
+//   PUT  ?id=N&name=hoveret-yokra-bayit.pdf - העלאת קובץ של הטיוטה (גוף הבקשה = הקובץ): ה-PDF, הקובץ הווקטורי, או צילומי האתר (site-*.jpg)
 //   GET  ?suggestions=1         - הצעות קודמות (כולל שנדחו והסבר הדחייה), last_review (הגרסה שנבדקה אחרונה), requested
 //   POST ?review=1 {ref, suggestions:[{kind, target, page, quote, proposal, reason}], superseded:[id]} - תוצאות סבב בדיקה
 import { json, getDb } from "../_lib.js";
-import { ensureNoteTables, saveFile, readFile, filesOf, agentAuthorized, notifyReady, RESULT_FILES, SUGGESTION_KINDS, kvGet, kvSet } from "../_notes.js";
+import { ensureNoteTables, saveFile, readFile, filesOf, agentAuthorized, notifyReady, RESULT_FILES, SUGGESTION_KINDS, kvGet, kvSet, mimeOf } from "../_notes.js";
 
 const NO_STORE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 const STATUSES = ["working", "ready", "no_change", "error", "published", "discarded"];
@@ -32,7 +32,7 @@ export async function onRequest({ request, env }) {
     }
 
     if (request.method === "GET" && url.searchParams.get("pending")) {
-      const q = (st) => db.prepare(`SELECT id, pr FROM booklet_notes WHERE status = ? ORDER BY id`).bind(st).all().then((r) => r.results);
+      const q = (st) => db.prepare(`SELECT id, pr, target FROM booklet_notes WHERE status = ? ORDER BY id`).bind(st).all().then((r) => r.results);
       const [queued, publish, discard] = await Promise.all([q("queued"), q("publish_requested"), q("discard_requested")]);
       return json({ ok: true, notes: queued.map((n) => n.id), publish, discard }, 200, NO_STORE);
     }
@@ -98,7 +98,7 @@ export async function onRequest({ request, env }) {
       if (!RESULT_FILES.includes(name)) return json({ ok: true, ignored: true }, 200, NO_STORE);
       const bytes = new Uint8Array(await request.arrayBuffer());
       if (bytes.length < 1000 || bytes.length > 8 * 1024 * 1024) return json({ ok: false, error: "bad_size" }, 400, NO_STORE);
-      await saveFile(env, id, "result", name, "application/pdf", bytes);
+      await saveFile(env, id, "result", name, mimeOf(name), bytes);
       return json({ ok: true }, 200, NO_STORE);
     }
 
@@ -120,7 +120,8 @@ export async function onRequest({ request, env }) {
         .bind(b.status, str(b.summary, 8000), str(b.branch, 100), b.pr ? Number(b.pr) : null, str(b.run_url, 300), progress, now(), id).run();
       // גרסה חדשה: מספר רץ, ושם - מהסוכן או מהשורה הראשונה של ההערה (אפשר לשנות בדף ההערות)
       if (b.status === "ready" && !note.version_no) {
-        const max = await db.prepare(`SELECT COALESCE(MAX(version_no), 0) AS m FROM booklet_notes`).first();
+        // מספור נפרד לגרסאות האתר ולגרסאות החוברת
+        const max = await db.prepare(`SELECT COALESCE(MAX(version_no), 0) AS m FROM booklet_notes WHERE (COALESCE(target, '') = 'site') = ?`).bind(note.target === "site" ? 1 : 0).first();
         const first = String(note.text || "").replace(/^בהתייחס ל[^:\n]*:\s*/, "").split("\n").map((l) => l.trim()).filter(Boolean)[0] || `הערה ${id}`;
         const name = String(b.title || "").trim().slice(0, 80) || (first.length > 60 ? first.slice(0, 57) + "..." : first);
         await db.prepare(`UPDATE booklet_notes SET version_no = ?, version_name = COALESCE(version_name, ?) WHERE id = ?`).bind(max.m + 1, name, id).run();
