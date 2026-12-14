@@ -177,11 +177,11 @@ export async function onRequest({ request, env }) {
 
     const decoded = [];
     for (const [i, img] of images.entries()) {
-      const m = /^data:(image\/(png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(img && img.data || ""));
+      const m = /^data:(image\/(png|jpeg|webp|gif)|application\/(pdf));base64,([A-Za-z0-9+/=]+)$/.exec(String(img && img.data || ""));
       if (!m) return json({ ok: false, error: "bad_image", index: i }, 400, NO_STORE);
-      const bytes = Uint8Array.from(atob(m[3]), (c) => c.charCodeAt(0));
+      const bytes = Uint8Array.from(atob(m[4]), (c) => c.charCodeAt(0));
       if (bytes.length > MAX_IMAGE) return json({ ok: false, error: "image_too_large", index: i }, 413, NO_STORE);
-      const ext = m[2] === "jpeg" ? "jpg" : m[2];
+      const ext = m[3] ? "pdf" : m[2] === "jpeg" ? "jpg" : m[2];
       decoded.push({ name: `image-${i + 1}.${ext}`, mime: m[1], bytes });
     }
 
