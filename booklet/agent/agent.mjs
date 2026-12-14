@@ -130,7 +130,8 @@ ${n.text || "(ללא מלל - ראה התמונות המצורפות)"}
 </הערה>
 
 ${n.vector ? "\n**בהערה הזו התבקש גם קובץ וקטורי לבית דפוס** - finish יכין אותו אוטומטית (booklet/vector.js) מהחוברת הסופית. אין צורך לעשות דבר מעבר לכך.\n" : ""}
-${imgs.length ? "## תמונות מצורפות (קרא כל אחת עם כלי Read)\n" + imgs.map((f) => `- ${f}`).join("\n") : "אין תמונות מצורפות."}
+${imgs.length ? "## קבצים מצורפים (קרא כל אחד עם כלי Read)\n" + imgs.map((f) => `- ${f}`).join("\n") +
+   (imgs.some((f) => f.endsWith(".pdf")) ? "\n\nקובץ PDF מצורף (למשל מכתב) שצריך להיכנס לחוברת כתמונה: `python3 booklet/agent/pdf2png.py agent-input/<file>.pdf booklet/src/img/<שם-באנגלית>.png` - ממיר ב-300dpi וחותך שוליים לבנים. אל תשתמש בצילום מסך כשיש PDF." : "") : "אין קבצים מצורפים."}
 ${chain}`;
   const STAT = { done: "בוצע", skipped: "לא בוצע", pending: "-", working: "-" };
   const history = (data.history || []).length

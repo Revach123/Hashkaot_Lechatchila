@@ -45,6 +45,9 @@ textarea:focus,select:focus{outline:none;border-color:var(--navy)}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap}
 .thumb{position:relative;width:86px;height:86px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#fff}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .pdf,.orig-imgs .pdf{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;background:#fbeaea;color:var(--err);font-weight:700;font-size:15px;text-align:center;padding:4px;overflow:hidden}
+.thumb .pdf small,.orig-imgs .pdf small{font-size:9.5px;font-weight:400;color:var(--muted);word-break:break-all;line-height:1.2}
+.orig-imgs a .pdf{width:58px;height:58px;border-radius:6px;border:1px solid var(--line);font-size:12px}
 .thumb button{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;line-height:1;font-size:14px}
 .actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
 .msg{font-size:14px}.msg.err{color:var(--err)}.msg.ok{color:var(--green)}
@@ -211,8 +214,8 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
         <textarea id="text" placeholder="כתבו כאן את ההערות והתיקונים. אפשר כמה הערות יחד - הסוכן יפרק אותן לרשימה מסודרת.&#10;אפשר להדביק כאן מלל וצילומי מסך (Ctrl+V)."></textarea>
         <div class="drop" id="drop">
           <div class="thumbs" id="thumbs"></div>
-          <span class="hint">גררו לכאן תמונות, הדביקו צילום מסך בתיבת הטקסט, או</span>
-          <label class="btn btn-light btn-sm">צירוף תמונות<input type="file" id="file" accept="image/*" multiple hidden></label>
+          <span class="hint">גררו לכאן תמונות או קובצי PDF (למשל מכתב סרוק - עדיף על צילום מסך), הדביקו צילום מסך בתיבת הטקסט, או</span>
+          <label class="btn btn-light btn-sm">צירוף תמונות / PDF<input type="file" id="file" accept="image/*,application/pdf" multiple hidden></label>
         </div>
         <div class="notify">
           <label><input type="checkbox" id="notifyOn" checked> שלח לי מייל כשהגרסה החדשה מוכנה (עם קובצי ה-PDF)</label>
@@ -296,10 +299,14 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
 
   // ---------- תמונות: הדבקה, גרירה, בחירה ----------
   function addFile(f) {
-    if (!f || !/^image\//.test(f.type)) return;
-    if (images.length >= 12) { say('אפשר לצרף עד 12 תמונות', 'err'); return; }
+    var pdf = f && f.type === 'application/pdf';
+    if (!f || !(/^image\//.test(f.type) || pdf)) return;
+    if (images.length >= 12) { say('אפשר לצרף עד 12 קבצים', 'err'); return; }
+    if (pdf && f.size > 4 * 1024 * 1024) { say('קובץ ה-PDF גדול מ-4MB', 'err'); return; }
     var rd = new FileReader();
     rd.onload = function () {
+      // PDF נשלח כמו שהוא - הסוכן ממיר אותו לתמונה באיכות גבוהה
+      if (pdf) { images.push({ name: f.name || 'file.pdf', data: rd.result }); drawThumbs(); return; }
       shrink(rd.result, f.size, function (data) {
         images.push({ name: f.name || 'image', data: data });
         drawThumbs();
@@ -307,12 +314,12 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
     };
     rd.readAsDataURL(f);
   }
-  // תמונה גדולה מוקטנת בדפדפן (עד 2400 פיקסלים, JPEG) - כדי שתישלח מהר
+  // תמונה גדולה מוקטנת בדפדפן (עד 3400 פיקסלים, JPEG) - כדי שתישלח מהר
   function shrink(dataUrl, size, cb) {
     var img = new Image();
     img.onload = function () {
-      var max = 2400, w = img.naturalWidth, h = img.naturalHeight;
-      if (size < 1.5e6 && w <= max && h <= max && !/^data:image\/(heic|bmp|tiff)/.test(dataUrl)) return cb(dataUrl);
+      var max = 3400, w = img.naturalWidth, h = img.naturalHeight;
+      if (size < 3e6 && w <= max && h <= max && !/^data:image\/(heic|bmp|tiff)/.test(dataUrl)) return cb(dataUrl);
       var k = Math.min(1, max / Math.max(w, h));
       var c = document.createElement('canvas');
       c.width = Math.round(w * k); c.height = Math.round(h * k);
@@ -325,7 +332,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
   }
   function drawThumbs() {
     $('thumbs').innerHTML = images.map(function (im, i) {
-      return '<div class="thumb"><img src="' + im.data + '" alt=""><button type="button" data-i="' + i + '" title="הסרה">×</button></div>';
+      return '<div class="thumb">' + (/^data:application\/pdf/.test(im.data) ? '<span class="pdf">PDF<small>' + esc(im.name) + '</small></span>' : '<img src="' + im.data + '" alt="">') + '<button type="button" data-i="' + i + '" title="הסרה">×</button></div>';
     }).join('');
   }
   $('thumbs').addEventListener('click', function (e) {
@@ -446,7 +453,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
       '<span class="badge ' + st[1] + '">' + (live ? '<span class="spin lg"></span>' : '') + st[0] + '</span></div>' +
       '<div class="nb"><div>' +
         '<p class="sec">ההערה</p><div class="orig">' + (esc(n.text) || '<span style="color:var(--muted)">(תמונות בלבד)</span>') + '</div>' +
-        (imgs.length ? '<div class="orig-imgs">' + imgs.map(function (f) { return '<a href="' + API + '?file=' + f.id + '" target="_blank"><img src="' + API + '?file=' + f.id + '" alt=""></a>'; }).join('') + '</div>' : '') +
+        (imgs.length ? '<div class="orig-imgs">' + imgs.map(function (f) { return '<a href="' + API + '?file=' + f.id + '" target="_blank">' + (f.mime === 'application/pdf' ? '<span class="pdf">PDF</span>' : '<img src="' + API + '?file=' + f.id + '" alt="">') + '</a>'; }).join('') + '</div>' : '') +
         itemsHtml(n) +
         (n.summary && !ACTIVE[n.status] ? '<p class="sec" style="margin-top:14px">סיכום הסוכן</p><div class="summary">' + esc(n.summary) + '</div>' : '') +
         (resultFiles(n).length ? '<div class="files">' + filesHtml(n) + '</div>' : '') +
