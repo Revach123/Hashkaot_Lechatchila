@@ -120,6 +120,7 @@ function parseMail(bytes) {
 function firstAddress(v) {
   if (!v) return "";
   const m = String(v).match(/<([^<>\s]+@[^<>\s]+)>/) || String(v).match(/([^\s<>,;"]+@[^\s<>,;"]+)/);
-  return m ? m[1].toLowerCase() : "";
+  // בלי תווים בלתי נראים (סימוני כיוון וכו') - אחרת שליחת הטופס נדחית
+  return m ? m[1].replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00AD]/g, "").toLowerCase() : "";
 }
 
