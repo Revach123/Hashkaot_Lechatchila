@@ -279,7 +279,10 @@ async function finishPoster(id, branch, basePr, summary) {
   } else await githubApi("POST", `/issues/${pr}/comments`, { body: `עדכון לפי הערה ${id}:\n\n${summary}` }).catch(() => {});
   let index = [];
   try { index = JSON.parse(fs.readFileSync(path.join(dir, "preview", "index.json"), "utf8")); } catch { /* ריק */ }
-  const labels = Object.fromEntries(index.filter((x) => touched.includes(x.name)).map((x) => [x.name, x.title]));
+  // מודעה אחת יכולה לצאת בכמה גדלים (<שם>.pdf, <שם>-a3.pdf) - שולחים את כולם
+  const outs = index.filter((x) => touched.includes(x.src || x.name));
+  if (outs.length) touched = outs.map((x) => x.name);
+  const labels = Object.fromEntries(outs.map((x) => [x.name, x.title]));
   for (const n of touched) {
     await site("PUT", `id=${id}&name=poster-${n}.pdf`, fs.readFileSync(path.join(dir, n + ".pdf")), true);
     const jpg = path.join(dir, "preview", n + ".jpg");
