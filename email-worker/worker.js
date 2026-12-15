@@ -12,17 +12,18 @@
 const DEFAULT_FORWARD = "a033065323@gmail.com";
 const JOIN_URL = "https://lehathila.com/api/join-request";
 const KEYWORD = /הצטרפ|הצטרף/;                         // הצטרפות / להצטרף / הצטרפתי
-const MAX_PARSE = 1_500_000;                            // מייל גדול מזה (קבצים מצורפים) - מועבר בלי פענוח, לחסוך זמן מעבד
+// קוראים רק את תחילת המייל: הכותרות (נושא, שולח) ותחילת הטקסט - בלי הקבצים המצורפים.
+// כך גם מייל כבד (עם PDF / תמונות) מטופל באותה דרך ובאותו זמן מעבד קטן: "הצטרפות" ← טופס, אחרת ← Gmail (המייל המלא).
+const READ_LIMIT = 150_000;
 
 export default {
   async email(message, env, ctx) {
     const forwardTo = env.FORWARD_TO || DEFAULT_FORWARD;
-    // כל תקלה בפענוח (או מייל ענק) - מעבירים ל-Gmail כמו שהוא, כדי שהמייל לא ייתקע
+    // כל תקלה בפענוח - מעבירים ל-Gmail כמו שהוא, כדי שהמייל לא ייתקע
     // (שגיאה ב-Worker גורמת ל-Gmail של השולח להודיע "המסירה לא הושלמה" ולנסות שוב במשך ימים)
     let mail;
     try {
-      if (message.rawSize > MAX_PARSE) return message.forward(forwardTo);
-      mail = parseMail(new Uint8Array(await new Response(message.raw).arrayBuffer()));
+      mail = parseMail(await readStart(message.raw, READ_LIMIT));
     } catch (e) {
       console.log("parse failed - forwarding", String(e));
       return message.forward(forwardTo);
@@ -55,6 +56,23 @@ export default {
     if (!h["x-forwarded-for"] && !h["x-forwarded-to"]) return message.forward(forwardTo);
   },
 };
+
+/** הבתים הראשונים של המייל בלבד (עד limit) - לא קוראים את שאר הקבצים המצורפים */
+async function readStart(stream, limit) {
+  const reader = stream.getReader();
+  const parts = [];
+  let n = 0;
+  while (n < limit) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); n += value.length;
+  }
+  reader.cancel().catch(() => {});
+  const out = new Uint8Array(Math.min(n, limit));
+  let o = 0;
+  for (const p of parts) { const take = Math.min(p.length, out.length - o); out.set(p.subarray(0, take), o); o += take; if (o >= out.length) break; }
+  return out;
+}
 
 // ---------- פענוח מייל (מינימלי: כותרות, נושא, וכל חלקי הטקסט) ----------
 
@@ -109,7 +127,7 @@ function collectText(bin, depth, out) {
 }
 
 function parseMail(bytes) {
-  const bin = latin1(bytes.subarray(0, 600_000));
+  const bin = latin1(bytes);
   const { headers } = splitHeaders(bin);
   for (const k of ["subject", "from", "reply-to"]) if (headers[k]) headers[k] = decodeWords(headers[k]);
   const parts = [];
