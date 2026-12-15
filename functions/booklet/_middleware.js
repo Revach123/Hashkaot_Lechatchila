@@ -27,14 +27,29 @@ export async function onRequest(context) {
     const [ascii, heb] = FILE_NAMES["hoveret-yokra-bayit.pdf"];
     const disp = `${mode}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(heb)}`;
     // הגרסה שבחר המנהל
+    // קודם המטמון של Cloudflare (לפי מזהה הקובץ) - כדי לא לפענח את הקובץ מ-D1 בכל בקשה
+    let fid = 0;
+    try { await ensureNoteTables(env); fid = Number(await kvGet(env, LIVE_BOOKLET)) || 0; } catch { fid = 0; }
+    const cache = typeof caches !== "undefined" ? caches.default : null;
+    const ckey = fid ? new Request(`${url.origin}/__live-booklet/${fid}`) : null;
+    const headersFor = (id, len) => {
+      const h = { "Content-Type": "application/pdf", "Cache-Control": "public, max-age=300", "Content-Disposition": disp, ETag: `"lh-${id}"` };
+      if (len != null) h["Content-Length"] = String(len);
+      return h;
+    };
+    if (fid && (request.headers.get("If-None-Match") || "") === `"lh-${fid}"`) return new Response(null, { status: 304, headers: headersFor(fid) });
+    if (cache && ckey) {
+      const hit = await cache.match(ckey).catch(() => null);
+      if (hit) return new Response(request.method === "HEAD" ? null : hit.body, { headers: headersFor(fid, hit.headers.get("Content-Length")) });
+    }
     let live = null;
-    try { live = await liveBooklet(context); } catch { live = null; }
+    try { live = await liveBooklet(context, fid); } catch { live = null; }
     if (live) {
-      const etag = `"lh-${live.id}"`;
-      const headers = { "Content-Type": "application/pdf", "Cache-Control": "public, max-age=300", "Content-Disposition": disp, ETag: etag };
-      if ((request.headers.get("If-None-Match") || "") === etag) return new Response(null, { status: 304, headers });
-      headers["Content-Length"] = String(live.bytes.length);
-      return new Response(request.method === "HEAD" ? null : live.bytes, { headers });
+      if (cache) {
+        const put = cache.put(new Request(`${url.origin}/__live-booklet/${live.id}`), new Response(live.bytes, { headers: { "Content-Type": "application/pdf", "Cache-Control": "public, max-age=2592000", "Content-Length": String(live.bytes.length) } })).catch(() => {});
+        if (context.waitUntil) context.waitUntil(put);
+      }
+      return new Response(request.method === "HEAD" ? null : live.bytes, { headers: headersFor(live.id, live.bytes.length) });
     }
     // גיבוי: הקובץ שבמאגר
     const res = await context.next();
@@ -63,10 +78,8 @@ export async function onRequest(context) {
 }
 
 /** { id, bytes } של החוברת שמוצגת באתר. בפעם הראשונה - שומר עותק של הקובץ שבמאגר ומקבע אותו */
-async function liveBooklet(context) {
+async function liveBooklet(context, fid) {
   const { env } = context;
-  await ensureNoteTables(env);
-  const fid = Number(await kvGet(env, LIVE_BOOKLET));
   if (fid) {
     const f = await readFile(env, fid);
     return f ? { id: fid, bytes: f.bytes } : null;
