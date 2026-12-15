@@ -777,7 +777,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
   });
 
   // ---------- טעינה ומעקב ----------
-  var areaInit = false;
+  var areaInit = false; var lastSig = '';
   function load() {
     clearTimeout(timer);
     return api(API).then(function (r) {
@@ -789,9 +789,14 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
       versions = r.versions || [];
       sugs = r.suggestions || []; kinds = r.kinds || {}; review = r.review || {};
       if (!areaInit) { areaInit = true; setArea(area, true); }
-      render();
-      renderSugs();
-      if (renaming === null) renderVersions();
+      // מציירים מחדש רק כשמשהו השתנה (אחרת כל רענון אוטומטי יוצר מחדש את כל התמונות)
+      var sig = JSON.stringify([r.notes, r.versions, r.suggestions, r.review, Math.floor(Date.now() / 120000)]);   // וגם פעם בשתי דקות (זמנים יחסיים, "הסוכן לא מגיב")
+      if (sig !== lastSig) {
+        lastSig = sig;
+        render();
+        renderSugs();
+        if (renaming === null) renderVersions();
+      }
       checkReady();
       var busy = notes.some(function (n) { return n.status === 'working'; });
       var waiting = notes.some(function (n) { return /queued|requested/.test(n.status); });
