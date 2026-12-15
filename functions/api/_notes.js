@@ -103,12 +103,19 @@ export async function ensureNoteTables(env) {
 
 // ---------- קבצים (נשמרים ב-D1 כ-base64 במקטעים - מגבלת שורה ב-D1 היא 2MB) ----------
 const CHUNK = 600000;
+// חסכוני ב-CPU (מגבלת זמן מעבד של Cloudflare - שגיאה 1102): פונקציות מובנות אם יש, אחרת לולאה פשוטה
 const toB64 = (bytes) => {
+  if (typeof bytes.toBase64 === "function") return bytes.toBase64();
   let s = "";
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(s);
 };
-const fromB64 = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+const fromB64 = (b64) => {
+  if (typeof Uint8Array.fromBase64 === "function") return Uint8Array.fromBase64(b64);
+  const bin = atob(b64), out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+};
 
 /** bytes: Uint8Array. מחליף קובץ קיים באותו שם ובאותו סוג להערה */
 export async function saveFile(env, noteId, kind, name, mime, bytes) {
@@ -140,7 +147,11 @@ export async function readFile(env, fileId) {
   const meta = await db.prepare(`SELECT * FROM booklet_files WHERE id = ?`).bind(fileId).first();
   if (!meta) return null;
   const { results } = await db.prepare(`SELECT data FROM booklet_file_chunks WHERE file_id = ? ORDER BY seq`).bind(fileId).all();
-  return { meta, bytes: fromB64(results.map((r) => r.data).join("")) };
+  const parts = results.map((r) => fromB64(r.data));
+  const bytes = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) { bytes.set(p, o); o += p.length; }
+  return { meta, bytes };
 }
 
 export async function filesOf(env, noteIds) {
