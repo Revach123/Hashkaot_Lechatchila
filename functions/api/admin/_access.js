@@ -1,5 +1,5 @@
 // בקשות גישה לדף הניהול: שליחת קוד כניסה, בקשה למנהלים, אישור / דחייה / הסרה - ראה _auth.js.
-import { getDb } from "../_lib.js";
+import { getDb, cleanEmail, validEmail } from "../_lib.js";
 import { buildSimpleMail, sendRaw, adminFrom } from "../_mail.js";
 import { ensureTables, ownerList, isOwner, userStatus, sha256, randomToken, nowIso, CODE_MINUTES } from "./_auth.js";
 
@@ -85,8 +85,8 @@ export async function requestByToken(env, token) {
 
 /** action: approve / deny / remove / add. by: מי ביצע. מחזיר { ok, status } או { error } */
 export async function decide(env, email, action, by, site) {
-  email = String(email || "").trim().toLowerCase();
-  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) return { error: "invalid_email" };
+  email = cleanEmail(email);
+  if (!validEmail(email)) return { error: "invalid_email" };
   if (isOwner(env, email)) return { error: "is_owner" };
   await ensureTables(env);
   const db = getDb(env);
