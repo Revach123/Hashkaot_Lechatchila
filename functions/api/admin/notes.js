@@ -62,7 +62,7 @@ export async function onRequest({ request, env }) {
       for (const n of [...results, ...vers]) n.files = files.filter((f) => f.note_id === n.id);
       const suggestions = (await db.prepare(`SELECT * FROM booklet_suggestions ORDER BY id DESC LIMIT 200`).all()).results;
       const review = { last_at: await kvGet(env, "last_review_at"), requested: await kvGet(env, "review_requested") };
-      return json({ ok: true, notes: results, versions: vers, suggestions, review, kinds: SUGGESTION_KINDS, configured: agentConfigured(env), mode: agentMode(env), instant_publish: canUseGithub(env), default_notify: DEFAULT_NOTIFY, targets: TARGETS, user: auth.user }, 200, NO_STORE);
+      return json({ ok: true, notes: results, versions: vers, suggestions, review, kinds: SUGGESTION_KINDS, configured: agentConfigured(env), mode: agentMode(env), instant_publish: canUseGithub(env), owner: !!auth.owner, default_notify: DEFAULT_NOTIFY, targets: TARGETS, user: auth.user }, 200, NO_STORE);
     }
 
     if (request.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405, NO_STORE);
@@ -137,6 +137,8 @@ export async function onRequest({ request, env }) {
         return json({ ok: r.ok, log: r.log, error: r.ok ? undefined : "mail_failed" }, r.ok ? 200 : 502, NO_STORE);
       }
       if (!note.pr) return json({ ok: false, error: "no_draft" }, 400, NO_STORE);
+      // האתר עצמו משתנה רק באישור מנהל (דף הניהול, לשונית "גרסאות באתר")
+      if (action === "publish" && areaOf(note.target) === "site" && !auth.owner) return json({ ok: false, error: "owner_only" }, 403, NO_STORE);
       if ((action === "publish" || action === "discard") && !canUseGithub(env)) {
         // בלי GH_TOKEN: הבקשה נרשמת, והסוכן מבצע אותה בריצה הבאה
         if (note.status !== "ready") return json({ ok: false, error: "not_ready" }, 400, NO_STORE);

@@ -300,7 +300,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
     received: ['נשמרה, טרם נשלחה', 'muted'], queued: ['ממתינה לסוכן', ''], working: ['בעבודה', ''],
     publish_requested: ['ממתין לפרסום', ''], discard_requested: ['ממתין לביטול', 'muted'],
     ready: ['טיוטה מוכנה', 'ready'], no_change: ['לא נדרשו שינויים', 'muted'], error: ['שגיאה', 'error'],
-    published: ['פורסם באתר', 'published'], discarded: ['בוטל', 'muted'], continued: ['הומשך בהערה מאוחרת', 'muted']
+    published: ['אושרה', 'published'], discarded: ['בוטל', 'muted'], continued: ['הומשך בהערה מאוחרת', 'muted']
   };
   var STAGES = [
     ['queued', 'בתור לסוכן'], ['reading', 'קריאת ההערות והתמונות'], ['planning', 'פירוק לרשימת תיקונים'],
@@ -309,7 +309,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
   var PDF = { 'hoveret.pdf': 'עיצוב רגיל', 'hoveret-yokra.pdf': 'עיצוב מהודר', 'hoveret-yokra-bayit.pdf': 'הורדת החוברת (PDF)', 'hoveret-yokra-bayit-vector.pdf': 'קובץ וקטורי לדפוס' };
   var ACTIVE = { received: 1, queued: 1, working: 1 };
   var OPEN = { ready: 1, queued: 1, working: 1, received: 1 };      // אפשר להמשיך אותן בהערה חדשה
-  var mode = 'cloud', instantPublish = false, baseTouched = false;
+  var mode = 'cloud', instantPublish = false, baseTouched = false, isOwner = false;
   var STUCK_MS = 3 * 3600e3;
 
   // ---------- טיפול בחוברת / באתר ----------
@@ -518,7 +518,9 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
     var d = new Date(n.created_at);
     var foot = [];
     if (n.status === 'ready') {
-      foot.push('<button class="btn btn-green btn-sm" data-act="publish" data-id="' + n.id + '">' + (isPoster(n) ? 'אישור המודעות' : 'אישור ופרסום באתר') + '</button>');
+      // האתר משתנה רק באישור מנהל בדף הניהול; החוברת - האישור כאן הוא אישור הגרסה, וההצגה באתר נבחרת בדף הניהול
+      if (isSite(n)) foot.push(isOwner ? '<button class="btn btn-green btn-sm" data-act="publish" data-id="' + n.id + '">פרסום באתר (מנהל)</button>' : '<a class="btn btn-light btn-sm" href="/admin#live">ממתין לאישור מנהל - דף הניהול</a>');
+      else foot.push('<button class="btn btn-green btn-sm" data-act="publish" data-id="' + n.id + '">' + (isPoster(n) ? 'אישור המודעות' : 'אישור הגרסה') + '</button>');
       foot.push('<button class="btn btn-red btn-sm" data-act="discard" data-id="' + n.id + '">ביטול הטיוטה</button>');
     }
     var stuck = n.status === 'working' && Date.now() - Date.parse(n.updated_at || n.created_at) > STUCK_MS;
@@ -687,13 +689,13 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
       return;
     }
     var nn = notes.filter(function (x) { return String(x.id) === String(id); })[0];
-    if (act === 'publish' && !confirm(isSite(nn) ? 'לפרסם את השינויים באתר? האתר יתעדכן תוך כמה דקות.' : isPoster(nn) ? 'לאשר את המודעות? הן יישמרו כגרסה המאושרת.' : 'לפרסם את הטיוטה באתר? היא תחליף את החוברת הנוכחית (האתר מתעדכן תוך כמה דקות).')) return;
+    if (act === 'publish' && !confirm(isSite(nn) ? 'לפרסם את השינויים באתר? האתר יתעדכן תוך כמה דקות.' : isPoster(nn) ? 'לאשר את המודעות? הן יישמרו כגרסה המאושרת.' : 'לאשר את הגרסה? היא תהיה הבסיס להמשך העבודה. החוברת שהציבור מוריד באתר מוחלפת רק באישור מנהל בדף הניהול (לשונית "גרסאות באתר").')) return;
     if (act === 'discard' && !confirm('לבטל את הטיוטה?')) return;
     b.disabled = true;
     api(API + '?action=' + act + '&id=' + id, { method: 'POST' })
       .then(function (r) {
         if (!r.ok) alert('הפעולה נכשלה: ' + (r.detail || r.error));
-        else if (r.waiting) alert(act === 'publish' ? 'האישור נרשם. הסוכן יפרסם את הגרסה באתר בבדיקה הבאה שלו (עד כשעה).' : 'הביטול נרשם ויבוצע בבדיקה הבאה של הסוכן.');
+        else if (r.waiting) alert(act === 'publish' ? 'האישור נרשם. הסוכן ימזג את הגרסה בבדיקה הבאה שלו (עד כשעה).' + (areaOf(nn) === 'booklet' ? ' להצגה באתר - דף הניהול, לשונית "גרסאות באתר".' : '') : 'הביטול נרשם ויבוצע בבדיקה הבאה של הסוכן.');
         load();
       })
       .catch(function () { b.disabled = false; });
@@ -782,7 +784,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
       if (!r.ok) throw new Error(r.error);
       $('login').hidden = true; $('app').hidden = false;
       $('notConfigured').hidden = !!r.configured;
-      mode = r.mode || 'cloud'; instantPublish = !!r.instant_publish;
+      mode = r.mode || 'cloud'; instantPublish = !!r.instant_publish; isOwner = !!r.owner;
       notes = r.notes;
       versions = r.versions || [];
       sugs = r.suggestions || []; kinds = r.kinds || {}; review = r.review || {};

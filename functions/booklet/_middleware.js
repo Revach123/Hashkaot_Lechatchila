@@ -3,9 +3,11 @@
 //   /booklet/hoveret.pdf?download=1  - הורדה (כפתור "הורדת החוברת" בדף הניהול)
 //   /booklet/hoveret-yokra.pdf       - הגרסה המהודרת (אותו דבר)
 //   /booklet/hoveret-yokra-bayit.pdf - המהודרת ברקע בהיר, להדפסה ביתית - **החוברת היחידה שפתוחה לציבור** (כפתור "הורדת החוברת" באתר).
-//                                      הקובץ ב-main הוא תמיד הגרסה שאושרה ופורסמה בדף ההערות; טיוטות לא נמצאות כאן.
+//                                      הגרסה שמוצגת נבחרת ע"י מנהל בדף הניהול (לשונית "גרסאות באתר") ונשמרת ב-D1 -
+//                                      ראה LIVE_BOOKLET ב-api/_notes.js. אישור טיוטה בדף ההערות לא מחליף אותה.
 //   כל שאר הקבצים כאן - רק למחוברים לדף הניהול.
 import { adminAuth } from "../api/admin/_auth.js";
+import { ensureNoteTables, kvGet, kvSet, readFile, saveFile, LIVE_BOOKLET, MAIN_PDF } from "../api/_notes.js";
 
 const FILE_NAMES = {
   "hoveret.pdf": ["hoveret-lehathila.pdf", "השקעה לכתחילה - חוברת מידע.pdf"],
@@ -21,12 +23,24 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   // החוברת המפורסמת - פתוחה לכולם
   if (url.pathname === PUBLIC) {
+    const mode = url.searchParams.get("download") === "1" ? "attachment" : "inline";
+    const [ascii, heb] = FILE_NAMES["hoveret-yokra-bayit.pdf"];
+    const disp = `${mode}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(heb)}`;
+    // הגרסה שבחר המנהל
+    let live = null;
+    try { live = await liveBooklet(context); } catch { live = null; }
+    if (live) {
+      const etag = `"lh-${live.id}"`;
+      const headers = { "Content-Type": "application/pdf", "Cache-Control": "public, max-age=300", "Content-Disposition": disp, ETag: etag };
+      if ((request.headers.get("If-None-Match") || "") === etag) return new Response(null, { status: 304, headers });
+      headers["Content-Length"] = String(live.bytes.length);
+      return new Response(request.method === "HEAD" ? null : live.bytes, { headers });
+    }
+    // גיבוי: הקובץ שבמאגר
     const res = await context.next();
     const headers = new Headers(res.headers);
     headers.set("Cache-Control", "public, max-age=300");
-    const mode = url.searchParams.get("download") === "1" ? "attachment" : "inline";
-    const [ascii, heb] = FILE_NAMES["hoveret-yokra-bayit.pdf"];
-    if (res.ok) headers.set("Content-Disposition", `${mode}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(heb)}`);
+    if (res.ok) headers.set("Content-Disposition", disp);
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
   }
 
@@ -46,4 +60,22 @@ export async function onRequest(context) {
   }
   if (auth.cookie) headers.append("Set-Cookie", auth.cookie);
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
+/** { id, bytes } של החוברת שמוצגת באתר. בפעם הראשונה - שומר עותק של הקובץ שבמאגר ומקבע אותו */
+async function liveBooklet(context) {
+  const { env } = context;
+  await ensureNoteTables(env);
+  const fid = Number(await kvGet(env, LIVE_BOOKLET));
+  if (fid) {
+    const f = await readFile(env, fid);
+    return f ? { id: fid, bytes: f.bytes } : null;
+  }
+  const res = await context.next();
+  if (!res.ok) return null;
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  const id = await saveFile(env, 0, "live", MAIN_PDF, "application/pdf", bytes);
+  await kvSet(env, LIVE_BOOKLET, id);
+  await kvSet(env, LIVE_BOOKLET + "_by", JSON.stringify({ by: "", at: new Date().toISOString(), first: true }));
+  return { id, bytes };
 }
