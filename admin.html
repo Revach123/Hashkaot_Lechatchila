@@ -32,6 +32,22 @@ button,input,select{font:inherit}
 td .btn{padding:5px 12px;font-size:13px;margin-inline-end:4px}
 .btn-red{background:#fff;color:var(--err);border:1.5px solid #f0c9c6}.btn-red:hover{border-color:var(--err)}
 .st-approved,.st-owner{color:var(--green);font-weight:700}.st-pending{color:var(--warn);font-weight:700}.st-denied{color:var(--err);font-weight:700}
+/* גרסאות באתר */
+.live-sec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:18px 0}
+.live-sec h2{font:700 20px "Frank Ruhl Libre",serif;color:var(--navy);margin:0 0 4px}
+.live-sec>p{color:var(--muted);font-size:14px;margin:0 0 14px}
+.lv-list{display:grid;gap:10px}
+.lv{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;position:relative}
+.lv .no{font-weight:700;color:var(--navy);min-width:62px}
+.lv .nm{flex:1;min-width:200px}
+.lv .nm small{display:block;color:var(--muted);font-size:13px}
+.lv .acts{display:flex;gap:6px;flex-wrap:wrap}
+.lv .acts .btn{padding:6px 14px;font-size:14px}
+.lv.cur{border-color:var(--green);background:var(--green-soft);margin-top:14px}
+.lv .cur-tag{position:absolute;top:-12px;right:14px;background:var(--green);color:#fff;font-size:12.5px;font-weight:700;border-radius:20px;padding:2px 12px;display:inline-flex;gap:5px;align-items:center}
+.lv .st{font-size:12.5px;border-radius:20px;padding:1px 10px;background:#eef1ea;color:var(--muted);white-space:nowrap}
+.lv .st.ready{background:#fff4dd;color:var(--warn);font-weight:700}
+.live-note{background:#fff8e6;border:1px solid #f0dca8;border-radius:10px;padding:10px 14px;font-size:14px;margin:0 0 12px}
 .login .err{color:var(--err);font-size:14px;min-height:22px;margin:8px 0 0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;transition:background .2s}
 .btn-primary{background:var(--navy);color:#fff}.btn-primary:hover{background:var(--navy-2)}
@@ -193,7 +209,7 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
   <header class="top"><div class="wrap">
     <img src="logo.svg" alt="">
     <h1>ניהול רישומים</h1>
-    <div class="tabs"><button class="on" data-tab="reg">נרשמים</button><button data-tab="log">יומן מיילים</button><button data-tab="users" id="usersTab" hidden>משתמשים</button></div>
+    <div class="tabs"><button class="on" data-tab="reg">נרשמים</button><button data-tab="log">יומן מיילים</button><button data-tab="live">גרסאות באתר</button><button data-tab="users" id="usersTab" hidden>משתמשים</button></div>
     <span class="sp"></span>
     <span id="who" style="color:var(--muted);font-size:13px;direction:ltr"></span>
     <details class="dl" id="booklet">
@@ -285,6 +301,20 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
       </div>
       <p style="color:var(--muted);margin:18px 0 10px">בקשות "הצטרפות" שהגיעו במייל, והאם טופס ההצטרפות נשלח (500 האחרונות).</p>
       <table class="log"><thead><tr><th>זמן</th><th>אימייל</th><th>סטטוס</th><th>פרטים</th></tr></thead><tbody id="logBody"></tbody></table>
+    </section>
+
+    <section id="tabLive" hidden>
+      <p class="live-note" id="liveOwnerNote" hidden>רק מנהל (ADMIN_EMAILS) יכול להחליף את הגרסה שמוצגת באתר. אפשר לצפות בגרסאות ולהוריד אותן.</p>
+      <div class="live-sec">
+        <h2>חוברת המידע באתר</h2>
+        <p>הקובץ שהציבור מוריד באתר (כפתור "הורדת החוברת"). אישור טיוטה בדף ההערות לא משנה אותו - ההחלפה רק כאן, באישור מנהל, ומיידית.</p>
+        <div class="lv-list" id="liveBooklet"></div>
+      </div>
+      <div class="live-sec">
+        <h2>האתר</h2>
+        <p>טיוטות לשינוי האתר מתפרסמות רק באישור מנהל כאן (האתר מתעדכן תוך כמה דקות). חזרה לגרסה קודמת - הסוכן מכין טיוטה, שמופיעה כאן לאישור.</p>
+        <div class="lv-list" id="liveSite"></div>
+      </div>
     </section>
 
     <section id="tabUsers" hidden>
@@ -385,7 +415,7 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
   $('pendingRefresh').addEventListener('click', function () {
     load().then(function () { showApp(true); toast('הגישה אושרה'); }).catch(function (err) { if (err.message === 'pending') toast('עדיין ממתין לאישור'); });
   });
-  $('refresh').addEventListener('click', function () { load().then(function () { toast('הנתונים עודכנו'); }); if (!$('tabLog').hidden) loadLog(); if (!$('tabUsers').hidden) loadUsers(); });
+  $('refresh').addEventListener('click', function () { load().then(function () { toast('הנתונים עודכנו'); }); if (!$('tabLog').hidden) loadLog(); if (!$('tabUsers').hidden) loadUsers(); if (!$('tabLive').hidden) loadLive(); });
 
   // ---------- נתונים ----------
   function load() {
@@ -593,8 +623,9 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
   document.querySelectorAll('.tabs button').forEach(function (b) {
     b.addEventListener('click', function () {
       document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      $('tabReg').hidden = b.dataset.tab !== 'reg'; $('tabLog').hidden = b.dataset.tab !== 'log'; $('tabUsers').hidden = b.dataset.tab !== 'users';
+      $('tabReg').hidden = b.dataset.tab !== 'reg'; $('tabLog').hidden = b.dataset.tab !== 'log'; $('tabUsers').hidden = b.dataset.tab !== 'users'; $('tabLive').hidden = b.dataset.tab !== 'live';
       if (b.dataset.tab === 'log') loadLog();
+      if (b.dataset.tab === 'live') loadLive();
       if (b.dataset.tab === 'users') loadUsers();
     });
   });
@@ -650,9 +681,60 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
       .catch(function (err) { toast(UERR[err.message] || 'שגיאה: ' + err.message); });
   });
 
+  // ---------- גרסאות באתר ----------
+  var LV_ST = { ready: 'טיוטה ממתינה לאישור', published: 'אושרה', publish_requested: 'ממתינה לפרסום', discard_requested: 'ממתינה לביטול', discarded: 'בוטלה', continued: 'הומשכה', snapshot: 'עותק' };
+  var liveOwner = false;
+  function lvRow(o) {
+    return '<div class="lv' + (o.cur ? ' cur' : '') + '">' + (o.cur ? '<span class="cur-tag">✓ ' + o.curText + '</span>' : '') +
+      '<span class="no">' + (o.no ? 'גרסה ' + o.no : '') + '</span><span class="nm"><b>' + esc(o.name || '') + '</b><small>' + o.sub + '</small></span>' +
+      (o.st ? '<span class="st ' + esc(o.stClass || '') + '">' + esc(o.st) + '</span>' : '') + '<span class="acts">' + o.acts + '</span></div>';
+  }
+  function loadLive() {
+    api('/api/admin/live').then(function (j) {
+      liveOwner = !!j.owner; $('liveOwnerNote').hidden = liveOwner;
+      var b = j.booklet || {}, list = (b.versions || []).slice();
+      list.sort(function (x, y) { return (x.file === b.live ? -1 : 0) - (y.file === b.live ? -1 : 0); });
+      $('liveBooklet').innerHTML = list.map(function (v) {
+        var cur = v.file === b.live, url = '/api/admin/notes?file=' + v.file;
+        var acts = '<a class="btn btn-light" href="' + url + '" target="_blank" rel="noopener">צפייה</a>';
+        if (!cur && liveOwner) acts += '<button class="btn btn-green" data-lb="' + v.file + '" data-no="' + (v.version_no || '') + '">הצגה באתר</button>';
+        var sub = (v.file_at ? fmtDate(v.file_at) : '') + (v.size ? ' · ' + (v.size / 1048576).toFixed(1) + 'MB' : '');
+        if (cur && b.by && b.by.by) sub += ' · הוצגה ע"י ' + esc(b.by.by) + ' ב-' + fmtDate(b.by.at);
+        return lvRow({ cur: cur, curText: 'מוצגת כעת באתר', no: v.version_no, name: v.version_name || (v.version_no ? 'טיוטה ' + v.id : ''), sub: sub, st: cur ? '' : LV_ST[v.status] || v.status, stClass: v.status, acts: acts });
+      }).join('') || (b.live ? '' : '<p style="color:var(--muted)">הקובץ שבמאגר מוצג באתר. הבחירה תופיע כאן אחרי הצפייה הראשונה בחוברת.</p>');
+      var s = j.site || {}, sl = (s.versions || []).slice();
+      sl.sort(function (x, y) { return (x.id === s.live ? -1 : 0) - (y.id === s.live ? -1 : 0); });
+      $('liveSite').innerHTML = sl.map(function (v) {
+        var cur = v.id === s.live, acts = '<a class="btn btn-light" href="/notes" target="_blank" rel="noopener">פרטים וצילומי מסך</a>';
+        if (liveOwner && v.status === 'ready') acts += '<button class="btn btn-green" data-sp="' + v.id + '">פרסום באתר</button>';
+        if (liveOwner && !cur && v.status === 'published') acts += '<button class="btn btn-light" data-sr="' + v.id + '">חזרה לגרסה זו</button>';
+        return lvRow({ cur: cur, curText: 'הגרסה שבאתר כעת', no: v.version_no, name: v.version_name || 'שינוי באתר - הערה ' + v.id, sub: fmtDate(v.updated_at) + (v.decided_by ? ' · אושר ע"י ' + esc(v.decided_by) : ''), st: cur ? '' : LV_ST[v.status] || v.status, stClass: v.status, acts: acts });
+      }).join('') || '<p style="color:var(--muted)">אין עדיין גרסאות של האתר מהסוכן.</p>';
+    }).catch(function (err) { toast('שגיאה: ' + err.message); });
+  }
+  function livePost(q, body) { return api('/api/admin/live?action=' + q, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+  $('tabLive').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.lb) {
+      if (!confirm('להציג באתר את ' + (b.dataset.no ? 'גרסה ' + b.dataset.no : 'הגרסה הזו') + ' של החוברת? היא תחליף מיד את הקובץ שהציבור מוריד.')) return;
+      livePost('booklet', { file: Number(b.dataset.lb) }).then(function () { toast('החוברת באתר הוחלפה'); loadLive(); }).catch(function (err) { toast('שגיאה: ' + err.message); });
+    } else if (b.dataset.sp) {
+      if (!confirm('לפרסם את הטיוטה באתר? האתר יתעדכן תוך כמה דקות.')) return;
+      api('/api/admin/notes?action=publish&id=' + b.dataset.sp, { method: 'POST' }).then(function (r) {
+        toast(r && r.waiting ? 'האישור נרשם - הסוכן יפרסם בבדיקה הבאה (עד כשעה)' : 'פורסם'); loadLive();
+      }).catch(function (err) { toast('שגיאה: ' + err.message); });
+    } else if (b.dataset.sr) {
+      if (!confirm('להחזיר את האתר לגרסה הזו? הסוכן יכין טיוטה, והיא תופיע כאן לאישור.')) return;
+      livePost('site_restore', { id: Number(b.dataset.sr) }).then(function () { toast('נשלח לסוכן - הטיוטה תופיע כאן לאישור'); loadLive(); }).catch(function (err) { toast('שגיאה: ' + err.message); });
+    }
+  });
+
   // כניסה: דפדפן שכבר אומת נכנס ישר (cookie). אחרת - כניסה עם קוד במייל.
   views('');
-  load().then(function () { showApp(true); }).catch(function (err) {
+  load().then(function () {
+    showApp(true);
+    if (location.hash === '#live') { var t = document.querySelector('.tabs button[data-tab="live"]'); if (t) t.click(); }
+  }).catch(function (err) {
     if (err.message === 'pending' || err.message === 'denied' || err.message === 'unauthorized') return;
     showLogin(LOGIN_ERR[err.message] || 'שגיאה: ' + err.message);
   });

@@ -46,6 +46,10 @@ export const areaOf = (t) => (t === "site" || t === "poster" ? t : "booklet");
 export const AREA_SQL = `CASE WHEN target IN ('site','poster') THEN target ELSE 'booklet' END`;
 export const DEFAULT_NOTIFY = "a033065323@gmail.com";
 export const MAIN_PDF = "hoveret-yokra-bayit.pdf";            // הגרסה היחידה של החוברת
+// החוברת שמוצגת באתר לציבור: נבחרת ע"י מנהל בדף הניהול (לשונית "גרסאות באתר"), ולא משתנה מעצמה כשמאשרים טיוטה.
+// booklet_kv[LIVE_BOOKLET] = מזהה הקובץ (booklet_files) שמוגש ב-/booklet/hoveret-yokra-bayit.pdf.
+// בפעם הראשונה נשמר עותק של הקובץ שהיה באתר (note_id = 0, kind = 'live'), כדי שהגרסה שבאתר לא תשתנה בלי אישור.
+export const LIVE_BOOKLET = "live_booklet_file";
 export const VECTOR_PDF = "hoveret-yokra-bayit-vector.pdf";   // קובץ וקטורי לבית דפוס (טקסט כקווים) - לפי בקשה
 export const SITE_SHOTS = ["site-desktop.jpg", "site-mobile.jpg"];   // צילומי מסך של האתר בטיוטה (מחשב / טלפון)
 export const RESULT_FILES = [MAIN_PDF, VECTOR_PDF, ...SITE_SHOTS];

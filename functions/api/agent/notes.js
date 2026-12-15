@@ -5,6 +5,7 @@
 //   POST ?id=N  {status, summary, branch, pr, run_url, progress, title}  - עדכון מצב (working / ready / no_change / error)
 //               progress: { stage, items } - שלב העבודה ורשימת הסעיפים. מתמזג עם הקיים (שדה שלא נשלח נשמר)
 //   PUT  ?id=N&name=hoveret-yokra-bayit.pdf - העלאת קובץ של הטיוטה (גוף הבקשה = הקובץ): ה-PDF, הקובץ הווקטורי, או צילומי האתר (site-*.jpg)
+//   POST ?propose=1 {target, text} - הצעה יזומה של הסוכן כגרסה חדשה (למשל עיצוב / גופנים): נוצרת הערה בתור, והסוכן מטפל בה כרגיל
 //   GET  ?suggestions=1         - הצעות קודמות (כולל שנדחו והסבר הדחייה), last_review (הגרסה שנבדקה אחרונה), requested
 //   POST ?review=1 {ref, suggestions:[{kind, target, page, quote, proposal, reason}], superseded:[id]} - תוצאות סבב בדיקה
 import { json, getDb } from "../_lib.js";
@@ -62,6 +63,16 @@ export async function onRequest({ request, env }) {
       await kvSet(env, "last_review_at", ts);
       await kvSet(env, "review_requested", null);
       return json({ ok: true, added: list.length }, 200, NO_STORE);
+    }
+
+    if (request.method === "POST" && url.searchParams.get("propose")) {
+      const b = await request.json().catch(() => ({}));
+      const text = String(b.text || "").trim().slice(0, 20000);
+      const target = ["all", "site", "poster"].includes(b.target) ? b.target : "all";
+      if (!text) return json({ ok: false, error: "empty" }, 400, NO_STORE);
+      const res = await db.prepare(`INSERT INTO booklet_notes (created_at, created_by, text, target, status, updated_at) VALUES (?,?,?,?,?,?)`)
+        .bind(now(), "הסוכן (הצעה)", text, target, "queued", now()).run();
+      return json({ ok: true, id: res.meta.last_row_id }, 200, NO_STORE);
     }
 
     const note = Number.isInteger(id) && id > 0 ? await db.prepare(`SELECT * FROM booklet_notes WHERE id = ?`).bind(id).first() : null;
