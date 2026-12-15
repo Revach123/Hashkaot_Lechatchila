@@ -1,7 +1,7 @@
 // /api/admin/notes - הערות ותיקונים לחוברת (notes.html). מוגן כמו דף הניהול - ראה _auth.js, ומהלך הסוכן - ../_notes.js
 //   GET                         - ההערות האחרונות והקבצים שלהן
 //   GET ?file=ID                - תמונה מצורפת / PDF של טיוטה (&download=1 להורדה)
-//   POST {text, target ("site" = הערה לאתר; אחרת לחוברת), base_id, notify_email, vector, images:[{name, data:"data:image/...;base64,..."}]} - הערה חדשה, נשלחת לסוכן
+//   POST {text, target ("site" = הערה לאתר, "poster" = למודעות; אחרת לחוברת), base_id, notify_email, vector, images:[{name, data:"data:image/...;base64,..."}]} - הערה חדשה, נשלחת לסוכן
 //        notify_email: לאן לשלוח מייל כשהגרסה מוכנה (ריק = בלי מייל)
 //   POST ?action=publish&id=N   - אישור: מיזוג הטיוטה לאתר (בלי GH_TOKEN - נרשם, והסוכן ממזג בריצה הבאה)
 //   POST ?action=discard&id=N   - ביטול הטיוטה (כנ"ל)
@@ -13,7 +13,7 @@
 //   POST ?action=review_request - בקשה לסבב בדיקת ניסוח ודקדוק בבדיקה הבאה של הסוכן
 import { json, getDb } from "../_lib.js";
 import { adminAuth, nowIso } from "./_auth.js";
-import { ensureNoteTables, saveFile, readFile, filesOf, dispatchNote, gh, agentConfigured, agentMode, canUseGithub, TARGETS, DEFAULT_NOTIFY, SUGGESTION_KINDS, kvGet, kvSet, notifyReady } from "../_notes.js";
+import { ensureNoteTables, saveFile, readFile, filesOf, dispatchNote, gh, agentConfigured, agentMode, canUseGithub, TARGETS, DEFAULT_NOTIFY, SUGGESTION_KINDS, kvGet, kvSet, notifyReady, areaOf } from "../_notes.js";
 
 const NO_STORE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 const MAX_IMAGES = 12, MAX_IMAGE = 4 * 1024 * 1024, MAX_TEXT = 20000;
@@ -44,7 +44,7 @@ export async function onRequest({ request, env }) {
       if (!f) return new Response("not found", { status: 404, headers: NO_STORE });
       const headers = { ...NO_STORE, "Content-Type": f.meta.mime || "application/octet-stream", "Cache-Control": "private, no-store" };
       if (f.meta.kind === "result") {
-        const heb = `${PDF_NAMES[f.meta.name] || "חוברת"} - טיוטה ${f.meta.note_id}.${f.meta.name.split(".").pop()}`;
+        const heb = `${PDF_NAMES[f.meta.name] || (/^poster-/.test(f.meta.name) ? "מודעה " + f.meta.name.replace(/^poster-|\.(pdf|jpg)$/g, "") : "חוברת")} - טיוטה ${f.meta.note_id}.${f.meta.name.split(".").pop()}`;
         const mode = url.searchParams.get("download") === "1" ? "attachment" : "inline";
         headers["Content-Disposition"] = `${mode}; filename="draft-${f.meta.note_id}-${f.meta.name}"; filename*=UTF-8''${encodeURIComponent(heb)}`;
       }
@@ -55,7 +55,7 @@ export async function onRequest({ request, env }) {
     if (request.method === "GET") {
       const { results } = await db.prepare(`SELECT * FROM booklet_notes ORDER BY id DESC LIMIT 60`).all();
       // כל הגרסאות שנוצרו אי פעם (גם ישנות מעבר ל-60 ההערות האחרונות)
-      const vers = (await db.prepare(`SELECT id, created_at, created_by, updated_at, status, version_no, version_name, pr, target
+      const vers = (await db.prepare(`SELECT id, created_at, created_by, updated_at, status, version_no, version_name, pr, target, progress
                                        FROM booklet_notes WHERE version_no IS NOT NULL ORDER BY version_no DESC`).all()).results;
       const ids = [...new Set([...results.map((n) => n.id), ...vers.map((v) => v.id)])];
       const files = await filesOf(env, ids);
@@ -95,7 +95,7 @@ export async function onRequest({ request, env }) {
         (s.quote ? `במקום: "${s.quote}"\nלכתוב: "${s.proposal}"` : `רעיון: ${s.proposal}`) +
         (s.comment ? `\nהסבר המאשר (${s.decided_by || ""}): ${s.comment}` : "")).join("\n\n");
       // ממשיך את הטיוטה הפתוחה האחרונה, אם יש - כך שהכול מצטבר לגרסה אחת
-      const open = await db.prepare(`SELECT id FROM booklet_notes WHERE status IN ('ready','queued','working','received') AND COALESCE(target, '') != 'site' ORDER BY id DESC LIMIT 1`).first();
+      const open = await db.prepare(`SELECT id FROM booklet_notes WHERE status IN ('ready','queued','working','received') AND COALESCE(target, '') NOT IN ('site', 'poster') ORDER BY id DESC LIMIT 1`).first();
       const res = await db.prepare(`INSERT INTO booklet_notes (created_at, created_by, text, target, base_id, status, updated_at, notify_email) VALUES (?,?,?,?,?,?,?,?)`)
         .bind(nowIso(), auth.user, text.slice(0, MAX_TEXT), "all", open ? open.id : null, "received", nowIso(), notify || null).run();
       const noteId = res.meta.last_row_id;
@@ -146,7 +146,7 @@ export async function onRequest({ request, env }) {
       }
 
       if (action === "publish") {
-        const r = await gh(env, "PUT", `/pulls/${note.pr}/merge`, { merge_method: "squash", commit_title: `${note.target === "site" ? "אתר" : "חוברת"}: תיקונים לפי הערה ${id}` });
+        const r = await gh(env, "PUT", `/pulls/${note.pr}/merge`, { merge_method: "squash", commit_title: `${{ site: "אתר", poster: "מודעות" }[note.target] || "חוברת"}: תיקונים לפי הערה ${id}` });
         if (!r.ok) return json({ ok: false, error: "merge_failed", detail: r.data && r.data.message }, 502, NO_STORE);
         await db.prepare(`UPDATE booklet_notes SET status = 'published', decided_by = ?, updated_at = ? WHERE pr = ?`).bind(auth.user, nowIso(), note.pr).run();
         return json({ ok: true }, 200, NO_STORE);
@@ -175,7 +175,7 @@ export async function onRequest({ request, env }) {
     if (body.base_id) {
       const base = await db.prepare(`SELECT id, status, target FROM booklet_notes WHERE id = ?`).bind(Number(body.base_id)).first();
       // המשך רק לטיוטה מאותו סוג (אתר / חוברת)
-      if (base && ["ready", "queued", "working", "received"].includes(base.status) && (base.target === "site") === (target === "site")) baseId = base.id;
+      if (base && ["ready", "queued", "working", "received"].includes(base.status) && areaOf(base.target) === areaOf(target)) baseId = base.id;
     }
 
     const decoded = [];
@@ -189,7 +189,7 @@ export async function onRequest({ request, env }) {
     }
 
     const res = await db.prepare(`INSERT INTO booklet_notes (created_at, created_by, text, target, base_id, status, updated_at, notify_email, vector) VALUES (?,?,?,?,?,?,?,?,?)`)
-      .bind(nowIso(), auth.user, text, target, baseId, "received", nowIso(), notify || null, body.vector && target !== "site" ? 1 : 0).run();
+      .bind(nowIso(), auth.user, text, target, baseId, "received", nowIso(), notify || null, body.vector && areaOf(target) === "booklet" ? 1 : 0).run();
     const noteId = res.meta.last_row_id;
     for (const d of decoded) await saveFile(env, noteId, "image", d.name, d.mime, d.bytes);
 

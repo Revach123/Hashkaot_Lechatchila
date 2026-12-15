@@ -36,14 +36,22 @@ export const agentMode = (env) => (String(env.AGENT_MODE || "").trim() === "acti
 export const agentConfigured = (env) => !!env.AGENT_TOKEN && (agentMode(env) === "cloud" || !!env.GH_TOKEN);
 export const canUseGithub = (env) => !!env.GH_TOKEN;
 
-export const TARGETS = { all: "החוברת", regular: "החוברת", yokra: "החוברת", site: "האתר" };
+export const TARGETS = { all: "החוברת", regular: "החוברת", yokra: "החוברת", site: "האתר", poster: "המודעות" };
 // הערה לאתר (target = site) - הסוכן משנה את דף האתר (index.html ועוד) בענף site-note-N, ושולח צילומי מסך לבדיקה
+// הערה למודעות (target = poster) - הסוכן משנה / יוצר מודעות לתלייה (booklet/poster/*.html, כל קובץ = גרסה) בענף poster-note-N
 export const isSiteNote = (n) => !!n && n.target === "site";
+export const isPosterNote = (n) => !!n && n.target === "poster";
+/** סוג ההערה: booklet / site / poster - לכל סוג מספור גרסאות משלו, וטיוטה ממשיכה רק טיוטה מאותו סוג */
+export const areaOf = (t) => (t === "site" || t === "poster" ? t : "booklet");
+export const AREA_SQL = `CASE WHEN target IN ('site','poster') THEN target ELSE 'booklet' END`;
 export const DEFAULT_NOTIFY = "a033065323@gmail.com";
 export const MAIN_PDF = "hoveret-yokra-bayit.pdf";            // הגרסה היחידה של החוברת
 export const VECTOR_PDF = "hoveret-yokra-bayit-vector.pdf";   // קובץ וקטורי לבית דפוס (טקסט כקווים) - לפי בקשה
 export const SITE_SHOTS = ["site-desktop.jpg", "site-mobile.jpg"];   // צילומי מסך של האתר בטיוטה (מחשב / טלפון)
 export const RESULT_FILES = [MAIN_PDF, VECTOR_PDF, ...SITE_SHOTS];
+// מודעות: poster-<שם>.pdf והתצוגה poster-<שם>.jpg (כמה גרסאות בהערה אחת)
+export const POSTER_RE = /^poster-[a-z0-9][a-z0-9-]{0,39}\.(pdf|jpg)$/;
+export const isResultFile = (name) => RESULT_FILES.includes(name) || POSTER_RE.test(String(name || ""));
 export const mimeOf = (name) => (/\.jpe?g$/i.test(name) ? "image/jpeg" : /\.png$/i.test(name) ? "image/png" : "application/pdf");
 
 // ---------- טבלאות ----------
@@ -194,10 +202,10 @@ export async function notifyReady(env, note, onlyTo) {
     try { items = (JSON.parse(note.progress || "{}").items || []); } catch { /* ריק */ }
     const done = items.filter((i) => i.status === "done"), skipped = items.filter((i) => i.status === "skipped");
     const link = `${SITE}/notes#n${note.id}`;
-    const site = isSiteNote(note);
-    const what = site ? "האתר" : "החוברת";
+    const site = isSiteNote(note), poster = isPosterNote(note);
+    const what = site ? "האתר" : poster ? "המודעות" : "החוברת";
     const vtag = note.version_no ? `גרסה ${note.version_no}` : `הערה ${note.id}`;
-    const title = note.version_no ? `${site ? "אתר - " : ""}גרסה ${note.version_no} מוכנה - ${note.version_name || what}` : `קובצי ${what} מוכנים (הערה ${note.id})`;
+    const title = note.version_no ? `${site ? "אתר - " : poster ? "מודעות - " : ""}גרסה ${note.version_no} מוכנה - ${note.version_name || what}` : `קובצי ${what} מוכנים (הערה ${note.id})`;
     const text = `הסוכן סיים לטפל בהערה ${note.id}, והגרסה החדשה של ${what} מוכנה לבדיקה.\n` +
       (note.version_no ? `גרסה ${note.version_no}: ${note.version_name || ""}\n\n` : "\n") +
       (done.length ? "בוצע:\n" + done.map((i) => "- " + i.text).join("\n") + "\n\n" : "") +
@@ -210,17 +218,22 @@ export async function notifyReady(env, note, onlyTo) {
 ${done.length ? `<p style="margin:14px 0 4px;font-weight:bold">בוצע:</p><ul style="margin:0;padding-right:20px">${li(done, "#18202e")}</ul>` : ""}
 ${skipped.length ? `<p style="margin:14px 0 4px;font-weight:bold">לא בוצע:</p><ul style="margin:0;padding-right:20px">${li(skipped, "#5a6476")}</ul>` : ""}
 <p style="margin:24px 0 8px"><a href="${link}" style="display:inline-block;background:#346d0c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:bold">לצפייה, הורדה ואישור</a></p>
-<p style="color:#5a6476;font-size:13px">${site ? "האתר לא משתנה עד האישור. מצורפים צילומי מסך של הטיוטה." : "החוברת באתר לא משתנה עד האישור."}</p>`;
+<p style="color:#5a6476;font-size:13px">${site ? "האתר לא משתנה עד האישור. מצורפים צילומי מסך של הטיוטה." : poster ? "מצורפות המודעות (PDF להדפסה)." : "החוברת באתר לא משתנה עד האישור."}</p>`;
     // קובצי ה-PDF של הגרסה מצורפים למייל
-    const files = (await filesOf(env, [note.id])).filter((f) => f.kind === "result" && RESULT_FILES.includes(f.name));
+    // מודעות: רק קובצי ה-PDF (התצוגות מיותרות במייל)
+    const files = (await filesOf(env, [note.id])).filter((f) => f.kind === "result" && isResultFile(f.name) && !(poster && f.name.endsWith(".jpg")));
+    let labels = {};
+    try { labels = JSON.parse(note.progress || "{}").labels || {}; } catch { /* ריק */ }
     const attachments = [];
     for (const f of files) {
       const r = await readFile(env, f.id);
-      if (r) attachments.push({ name: `${PDF_TITLES[f.name] || "חוברת"} - ${vtag}.${f.name.split(".").pop()}`, ascii: `${note.version_no ? "v" + note.version_no : "n" + note.id}-${f.name}`, mime: mimeOf(f.name), bytes: r.bytes });
+      const pn = f.name.replace(/^poster-|\.(pdf|jpg)$/g, "");
+      const label = PDF_TITLES[f.name] || (POSTER_RE.test(f.name) ? `מודעה - ${labels[pn] || pn}` : "חוברת");
+      if (r) attachments.push({ name: `${label.replace(/[\\/:*?"<>|]/g, "")} - ${vtag}.${f.name.split(".").pop()}`, ascii: `${note.version_no ? "v" + note.version_no : "n" + note.id}-${f.name}`, mime: mimeOf(f.name), bytes: r.bytes });
     }
     await Promise.all(to.map(async (addr) => {
       const opts = { from: adminFrom(env), tag: "booklet" };
-      try { await sendRaw(env, addr, mailWithAttachments(env, addr, title, text, buildSimpleMail(env, addr, title, text, html), attachments), opts); results.push(`נשלח ל-${addr}` + (attachments.length ? (site ? " עם צילומי המסך" : " עם ה-PDF") : "")); }
+      try { await sendRaw(env, addr, mailWithAttachments(env, addr, title, text, buildSimpleMail(env, addr, title, text, html), attachments), opts); results.push(`נשלח ל-${addr}` + (attachments.length ? (site ? " עם צילומי המסך" : poster ? ` עם ${attachments.length} מודעות` : " עם ה-PDF") : "")); }
       catch (e1) {
         try { await sendRaw(env, addr, buildSimpleMail(env, addr, title, text, html), opts); results.push(`נשלח ל-${addr} בלי ה-PDF (${String(e1.message || e1).slice(0, 120)})`); }   // בלי הצירופים, אם נכשל
         catch (e2) { results.push(`שגיאה בשליחה ל-${addr}: ${String(e2.message || e2).slice(0, 160)}`); }

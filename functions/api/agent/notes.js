@@ -8,7 +8,7 @@
 //   GET  ?suggestions=1         - הצעות קודמות (כולל שנדחו והסבר הדחייה), last_review (הגרסה שנבדקה אחרונה), requested
 //   POST ?review=1 {ref, suggestions:[{kind, target, page, quote, proposal, reason}], superseded:[id]} - תוצאות סבב בדיקה
 import { json, getDb } from "../_lib.js";
-import { ensureNoteTables, saveFile, readFile, filesOf, agentAuthorized, notifyReady, RESULT_FILES, SUGGESTION_KINDS, kvGet, kvSet, mimeOf } from "../_notes.js";
+import { ensureNoteTables, saveFile, readFile, filesOf, agentAuthorized, notifyReady, isResultFile, SUGGESTION_KINDS, kvGet, kvSet, mimeOf, AREA_SQL, areaOf } from "../_notes.js";
 
 const NO_STORE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
 const STATUSES = ["working", "ready", "no_change", "error", "published", "discarded"];
@@ -95,7 +95,7 @@ export async function onRequest({ request, env }) {
     if (request.method === "PUT") {
       const name = url.searchParams.get("name");
       // סוכן מטיוטה ישנה עלול לשלוח גם עיצובים אחרים - לא נשמרים (גרסה אחת בלבד)
-      if (!RESULT_FILES.includes(name)) return json({ ok: true, ignored: true }, 200, NO_STORE);
+      if (!isResultFile(name)) return json({ ok: true, ignored: true }, 200, NO_STORE);
       const bytes = new Uint8Array(await request.arrayBuffer());
       if (bytes.length < 1000 || bytes.length > 8 * 1024 * 1024) return json({ ok: false, error: "bad_size" }, 400, NO_STORE);
       await saveFile(env, id, "result", name, mimeOf(name), bytes);
@@ -113,6 +113,9 @@ export async function onRequest({ request, env }) {
         const merged = { ...old };
         if (typeof b.progress.stage === "string") merged.stage = b.progress.stage.slice(0, 20);
         if (Array.isArray(b.progress.items)) merged.items = b.progress.items.slice(0, 60);
+        // מודעות: שם תצוגה לכל גרסה ({ "modaa": "המודעה הראשית" })
+        if (b.progress.labels && typeof b.progress.labels === "object")
+          merged.labels = Object.fromEntries(Object.entries(b.progress.labels).slice(0, 30).map(([k, v]) => [String(k).slice(0, 40), String(v).slice(0, 80)]));
         progress = JSON.stringify(merged).slice(0, 30000);
       }
       await db.prepare(`UPDATE booklet_notes SET status = ?, summary = COALESCE(?, summary), branch = COALESCE(?, branch),
@@ -121,7 +124,7 @@ export async function onRequest({ request, env }) {
       // גרסה חדשה: מספר רץ, ושם - מהסוכן או מהשורה הראשונה של ההערה (אפשר לשנות בדף ההערות)
       if (b.status === "ready" && !note.version_no) {
         // מספור נפרד לגרסאות האתר ולגרסאות החוברת
-        const max = await db.prepare(`SELECT COALESCE(MAX(version_no), 0) AS m FROM booklet_notes WHERE (COALESCE(target, '') = 'site') = ?`).bind(note.target === "site" ? 1 : 0).first();
+        const max = await db.prepare(`SELECT COALESCE(MAX(version_no), 0) AS m FROM booklet_notes WHERE ${AREA_SQL} = ?`).bind(areaOf(note.target)).first();
         const first = String(note.text || "").replace(/^בהתייחס ל[^:\n]*:\s*/, "").split("\n").map((l) => l.trim()).filter(Boolean)[0] || `הערה ${id}`;
         const name = String(b.title || "").trim().slice(0, 80) || (first.length > 60 ? first.slice(0, 57) + "..." : first);
         await db.prepare(`UPDATE booklet_notes SET version_no = ?, version_name = COALESCE(version_name, ?) WHERE id = ?`).bind(max.m + 1, name, id).run();
