@@ -6,28 +6,20 @@
 <!-- גרסה מהודרת של החוברת. נבנית יחד עם הגרסה הרגילה: node booklet/build.js
      עם class="home" על body (build.js מוסיף) - אותה גרסה ברקע בהיר, להדפסה ביתית/משרדית -->
 <style>
-@font-face{font-family:FRL;src:url(fonts/frl-hebrew-400.woff2) format("woff2");font-weight:400;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
-@font-face{font-family:FRL;src:url(fonts/frl-latin-400.woff2) format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
-@font-face{font-family:FRL;src:url(fonts/frl-hebrew-500.woff2) format("woff2");font-weight:500;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
-@font-face{font-family:FRL;src:url(fonts/frl-latin-500.woff2) format("woff2");font-weight:500;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
-@font-face{font-family:FRL;src:url(fonts/frl-hebrew-700.woff2) format("woff2");font-weight:700;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
-@font-face{font-family:FRL;src:url(fonts/frl-latin-700.woff2) format("woff2");font-weight:700;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
-@font-face{font-family:FRL;src:url(fonts/frl-hebrew-900.woff2) format("woff2");font-weight:900;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
-@font-face{font-family:FRL;src:url(fonts/frl-latin-900.woff2) format("woff2");font-weight:900;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
-@font-face{font-family:Heebo;src:url(fonts/heebo-hebrew-400.woff2) format("woff2");font-weight:400;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
-@font-face{font-family:Heebo;src:url(fonts/heebo-latin-400.woff2) format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
-@font-face{font-family:Heebo;src:url(fonts/heebo-hebrew-500.woff2) format("woff2");font-weight:500;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
-@font-face{font-family:Heebo;src:url(fonts/heebo-latin-500.woff2) format("woff2");font-weight:500;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
-@font-face{font-family:Heebo;src:url(fonts/heebo-hebrew-700.woff2) format("woff2");font-weight:700;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
-@font-face{font-family:Heebo;src:url(fonts/heebo-latin-700.woff2) format("woff2");font-weight:700;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
-@font-face{font-family:Heebo;src:url(fonts/heebo-hebrew-800.woff2) format("woff2");font-weight:800;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
-@font-face{font-family:Heebo;src:url(fonts/heebo-latin-800.woff2) format("woff2");font-weight:800;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
+/* גופנים: כותרות - Taamey Frank CLM (פרנק-רילף הקלאסי), גוף הטקסט - Taamey David CLM (דוד), תוויות קטנות - Assistant.
+   Culmus (GPL עם חריגת גופנים - מותר להטמיע ב-PDF), Assistant (OFL). השם FRL נשמר כדי לא לשנות את כל ההגדרות. */
+@font-face{font-family:FRL;src:url(fonts/taamey-frank-medium.ttf) format("truetype");font-weight:400 500}
+@font-face{font-family:FRL;src:url(fonts/taamey-frank-bold.ttf) format("truetype");font-weight:600 900}
+@font-face{font-family:David;src:url(fonts/taamey-david-medium.ttf) format("truetype");font-weight:400 500;size-adjust:90%}
+@font-face{font-family:David;src:url(fonts/taamey-david-bold.ttf) format("truetype");font-weight:600 900;size-adjust:90%}
+@font-face{font-family:Heebo;src:url(fonts/assistant-hebrew.woff2) format("woff2");font-weight:200 800;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;src:url(fonts/assistant-latin.woff2) format("woff2");font-weight:200 800;unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
 
 @page{size:210mm 297mm;margin:0}
 :root{--navy:#0d1b3a;--navy-2:#132650;--gold:#a8843f;--gold-l:#cdb07a;--gold-p:#e3d2ab;--ivory:#f4ede0;--paper:#faf7f0;--ink:#24211d;--muted:#6d665a;--line:#d9cfbb}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{background:#777;color:var(--ink);font:400 11.4pt/1.7 FRL,serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{background:#777;color:var(--ink);font:400 11.4pt/1.7 David,FRL,serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @media screen{.page{margin:10mm auto}}
 p{margin:0 0 2.6mm;text-align:justify}
 b{font-weight:700}
