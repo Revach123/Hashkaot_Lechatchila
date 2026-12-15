@@ -3,7 +3,7 @@
 //   POST { email, code }      - אימות הקוד: הדפדפן נזכר (cookie). מי שאינו מורשה - נשלחת בקשה למנהלים.
 //                               מחזיר status: approved / pending / denied
 //   POST ?logout=1            - יציאה: מחיקת החיבור מהמסד ומהדפדפן
-import { json, validEmail } from "../_lib.js";
+import { json, validEmail, cleanEmail } from "../_lib.js";
 import { createSession, deleteSession, clearCookie, sameOrigin, loginConfigured, userStatus } from "./_auth.js";
 import { sendLoginCode, checkLoginCode, requestAccess } from "./_access.js";
 
@@ -22,7 +22,7 @@ export async function onRequest({ request, env }) {
   if (!loginConfigured(env)) return json({ ok: false, error: "not_configured" }, 503, NO_STORE);
 
   let d; try { d = await request.json(); } catch { return json({ ok: false, error: "invalid_json" }, 400, NO_STORE); }
-  const email = String(d.email || "").trim().toLowerCase().slice(0, 120);
+  const email = cleanEmail(d.email).slice(0, 120);   // בלי תווים בלתי נראים (סימוני כיוון ממקלדת עברית)
   if (!validEmail(email)) return json({ ok: false, error: "invalid_email" }, 400, NO_STORE);
 
   try {

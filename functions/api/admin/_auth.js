@@ -38,7 +38,7 @@ export async function ensureTables(env) {
 }
 
 // ---------- מי מורשה ----------
-const owners = (env) => String(env.ADMIN_EMAILS || "").split(/[,;\s]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
+const owners = (env) => String(env.ADMIN_EMAILS || "").split(/[,;\s]+/).map((s) => s.replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "").trim().toLowerCase()).filter(Boolean);
 export const ownerList = owners;
 export const isOwner = (env, email) => !!email && owners(env).includes(String(email).toLowerCase());
 const mailOn = (env) => !!(env.CLOUDMAILIN_USERNAME && env.CLOUDMAILIN_API_KEY);
