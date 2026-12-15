@@ -12,15 +12,21 @@
 const DEFAULT_FORWARD = "a033065323@gmail.com";
 const JOIN_URL = "https://lehathila.com/api/join-request";
 const KEYWORD = /הצטרפ|הצטרף/;                         // הצטרפות / להצטרף / הצטרפתי
+const MAX_PARSE = 1_500_000;                            // מייל גדול מזה (קבצים מצורפים) - מועבר בלי פענוח, לחסוך זמן מעבד
 
 export default {
   async email(message, env, ctx) {
     const forwardTo = env.FORWARD_TO || DEFAULT_FORWARD;
-    let raw;
-    try { raw = new Uint8Array(await new Response(message.raw).arrayBuffer()); }
-    catch { return message.forward(forwardTo); }
-
-    const mail = parseMail(raw);
+    // כל תקלה בפענוח (או מייל ענק) - מעבירים ל-Gmail כמו שהוא, כדי שהמייל לא ייתקע
+    // (שגיאה ב-Worker גורמת ל-Gmail של השולח להודיע "המסירה לא הושלמה" ולנסות שוב במשך ימים)
+    let mail;
+    try {
+      if (message.rawSize > MAX_PARSE) return message.forward(forwardTo);
+      mail = parseMail(new Uint8Array(await new Response(message.raw).arrayBuffer()));
+    } catch (e) {
+      console.log("parse failed - forwarding", String(e));
+      return message.forward(forwardTo);
+    }
     const h = mail.headers;
     const sender = firstAddress(h["reply-to"]) || firstAddress(h["from"]) || String(message.from || "").toLowerCase();
     const autoMail = /^(auto-|yes)/i.test(h["auto-submitted"] || "") || /bulk|junk|list|auto_reply/i.test(h["precedence"] || "")
@@ -53,7 +59,7 @@ export default {
 // ---------- פענוח מייל (מינימלי: כותרות, נושא, וכל חלקי הטקסט) ----------
 
 const latin1 = (bytes) => { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); return s; };
-const toBytes = (bin) => Uint8Array.from(bin, (c) => c.charCodeAt(0) & 255);
+const toBytes = (bin) => { const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i) & 255; return out; };
 
 function decodeCharset(bytes, charset) {
   const cs = String(charset || "utf-8").toLowerCase();
@@ -103,7 +109,7 @@ function collectText(bin, depth, out) {
 }
 
 function parseMail(bytes) {
-  const bin = latin1(bytes.subarray(0, 2_000_000));
+  const bin = latin1(bytes.subarray(0, 600_000));
   const { headers } = splitHeaders(bin);
   for (const k of ["subject", "from", "reply-to"]) if (headers[k]) headers[k] = decodeWords(headers[k]);
   const parts = [];
