@@ -1,3 +1,4 @@
+import { cleanEmail } from "./_lib.js";
 // בניית מייל ההצטרפות (טקסט + AMP דינמי + HTML) ושליחתו דרך CloudMailin.
 // סודות ב-Cloudflare Pages: CLOUDMAILIN_USERNAME, CLOUDMAILIN_API_KEY (= SMTP Secret).
 // אופציונלי: CLOUDMAILIN_TEST_MODE=1 - CloudMailin בודק את המייל ולא שולח אותו בפועל.
@@ -196,6 +197,7 @@ export function buildSimpleMail(env, to, subject, text, html) {
 
 /** opts: { from, tag } - ברירת המחדל: info@ ותגית join */
 export async function sendRaw(env, to, raw, opts = {}) {
+  to = Array.isArray(to) ? to.map(cleanEmail) : cleanEmail(to);   // הגנה: תו בלתי נראה בכתובת = דחייה ב-CloudMailin
   const user = env.CLOUDMAILIN_USERNAME, key = env.CLOUDMAILIN_API_KEY;
   if (!user || !key) throw new Error("missing CLOUDMAILIN_USERNAME / CLOUDMAILIN_API_KEY");
   const res = await fetch(`https://api.cloudmailin.com/api/v0.1/${encodeURIComponent(user)}/messages`, {

@@ -3,7 +3,7 @@
 // אימות: כותרת X-Join-Secret = הסוד JOIN_SECRET (מוגדר גם ב-Pages וגם ב-Worker).
 // הגבלה: מייל אחד לכתובת בכל 10 דקות, ועד 3 ביממה (טבלת join_requests; שליחות במצב בדיקה לא נספרות).
 // בדיקה בלי שליחה: ?dry=1 מחזיר את המייל הגולמי.
-import { json, getDb, validEmail } from "./_lib.js";
+import { json, getDb, validEmail, cleanEmail } from "./_lib.js";
 import { buildJoinMail, sendRaw, FROM_ADDRESS } from "./_mail.js";
 
 export async function onRequest({ request, env }) {
@@ -13,7 +13,7 @@ export async function onRequest({ request, env }) {
 
   let d;
   try { d = await request.json(); } catch { return json({ ok: false, error: "invalid_json" }, 400); }
-  const to = String(d.email || "").trim().toLowerCase();
+  const to = cleanEmail(d.email);
   if (!validEmail(to) || to.endsWith("@lehathila.com")) return json({ ok: false, error: "invalid_email" }, 400);
 
   const raw = buildJoinMail(to);

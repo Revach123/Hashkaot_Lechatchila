@@ -13,7 +13,10 @@ export function validId(id) {
   for (let i = 0; i < 9; i++) { const n = Number(id[i]) * ((i % 2) + 1); sum += n > 9 ? n - 9 : n; }
   return sum % 10 === 0;
 }
-export const validEmail = (e) => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(e);
+// כתובת מייל נקייה: בלי תווים בלתי נראים (סימוני כיוון RLM/LRM שמקלדת עברית או טלפון מוסיפים, רווח ברוחב אפס וכו')
+// ובלי רווחים. בלי זה CloudMailin דוחה: "Recipients contains invalid email".
+export const cleanEmail = (e) => String(e || "").replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00AD\s]/g, "").toLowerCase();
+export const validEmail = (e) => /^[^\s@<>\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]+@[^\s@<>\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]+\.[a-z0-9-]{2,}$/i.test(e);
 
 const str = (v, max) => String(v ?? "").trim().slice(0, max);
 const int = (v, min, max) => { const n = Math.floor(Number(String(v ?? "").replace(/[^\d.]/g, "")) || 0); return n < min ? 0 : Math.min(n, max); };

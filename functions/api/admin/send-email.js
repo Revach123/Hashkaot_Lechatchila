@@ -1,6 +1,6 @@
 // POST /api/admin/send-email  { to }  - שליחת מייל ההצטרפות (AMP + HTML + טקסט) לכתובת כלשהי, מדף הניהול.
 // משמש לשליחת המייל לבדיקת גוגל (ampforemail.whitelisting@gmail.com) ולבדיקות. מוגן כמו שאר דף הניהול.
-import { json, getDb, validEmail } from "../_lib.js";
+import { json, getDb, validEmail, cleanEmail } from "../_lib.js";
 import { buildJoinMail, sendRaw } from "../_mail.js";
 import { adminAuth } from "./_auth.js";
 
@@ -13,7 +13,7 @@ export async function onRequest({ request, env }) {
   if (!auth.ok) return json({ ok: false, error: "unauthorized" }, 401, NO_STORE);
 
   let d; try { d = await request.json(); } catch { return json({ ok: false, error: "invalid_json" }, 400, NO_STORE); }
-  const to = String(d.to || "").trim().toLowerCase();
+  const to = cleanEmail(d.to);
   if (!validEmail(to)) return json({ ok: false, error: "invalid_email" }, 400, NO_STORE);
 
   const db = getDb(env);
