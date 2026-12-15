@@ -42,7 +42,11 @@ export async function onRequest({ request, env }) {
     if (request.method === "GET" && url.searchParams.get("file")) {
       const f = await readFile(env, Number(url.searchParams.get("file")));
       if (!f) return new Response("not found", { status: 404, headers: NO_STORE });
-      const headers = { ...NO_STORE, "Content-Type": f.meta.mime || "application/octet-stream", "Cache-Control": "private, no-store" };
+      // קובץ לפי מזהה לא משתנה לעולם (קובץ חדש = מזהה חדש) - הדפדפן שומר אותו, ולא מבקש שוב בכל רענון של דף ההערות
+      // (בלי זה כל רענון אוטומטי טען מחדש את כל התמונות, וכל טעינה עלתה זמן מעבד - חריגה ממגבלת Cloudflare)
+      const etag = `"f-${f.meta.id}"`;
+      if ((request.headers.get("If-None-Match") || "") === etag) return new Response(null, { status: 304, headers: { ETag: etag, "Cache-Control": "private, max-age=31536000, immutable" } });
+      const headers = { "X-Robots-Tag": "noindex", "Content-Type": f.meta.mime || "application/octet-stream", "Cache-Control": "private, max-age=31536000, immutable", ETag: etag };
       if (f.meta.kind === "result") {
         const heb = `${PDF_NAMES[f.meta.name] || (/^poster-/.test(f.meta.name) ? "מודעה " + f.meta.name.replace(/^poster-|\.(pdf|jpg)$/g, "") : "חוברת")} - טיוטה ${f.meta.note_id}.${f.meta.name.split(".").pop()}`;
         const mode = url.searchParams.get("download") === "1" ? "attachment" : "inline";
