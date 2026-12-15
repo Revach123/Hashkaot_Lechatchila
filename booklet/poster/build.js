@@ -4,6 +4,9 @@
 //   node booklet/poster/build.js modaa      - מודעה אחת
 // שם הקובץ: אותיות אנגליות קטנות, ספרות ומקף בלבד (למשל modaa, modaa-zahav). הכותרת (<title>) היא השם שמוצג באתר.
 // בודק שהמודעה נכנסת בעמוד אחד (אזהרה על גלישה).
+// גדלים: המודעה מעוצבת ב-A4. כדי לקבל ממנה גם גרסת A3 (אותו עיצוב מוגדל פי 1.414) מוסיפים ב-<head>:
+//   <meta name="poster-sizes" content="A4 A3">
+// ונוצרים גם <שם>-a3.pdf + preview/<שם>-a3.jpg.
 const path = require("path");
 const fs = require("fs");
 const { chromium } = require("playwright");
@@ -21,20 +24,32 @@ const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
   fs.mkdirSync(PREVIEW, { recursive: true });
   const browser = await chromium.launch();
   const index = [];
+  const SIZES = { A4: { w: 210, h: 297, zoom: 1 }, A3: { w: 297, h: 420, zoom: Math.SQRT2 } };
+  const mm = (v) => Math.round((v / 25.4) * 96);
   for (const name of files) {
-    const page = await browser.newPage({ viewport: { width: 794, height: 1123 }, deviceScaleFactor: 1.5 });
-    await page.goto("file://" + path.join(DIR, name + ".html"), { waitUntil: "networkidle" });
-    await page.evaluate(() => document.fonts.ready);
-    const info = await page.evaluate(() => {
-      const el = document.querySelector(".page") || document.body;
-      return { title: document.title, over: el.scrollHeight - el.clientHeight, overW: el.scrollWidth - el.clientWidth };
-    });
-    if (info.over > 1 || info.overW > 1) console.warn(`אזהרה (${name}): התוכן גולש מהעמוד (${info.over}px לגובה, ${info.overW}px לרוחב)`);
-    await page.pdf({ path: path.join(DIR, name + ".pdf"), width: "210mm", height: "297mm", printBackground: true, preferCSSPageSize: true });
-    await page.screenshot({ path: path.join(PREVIEW, name + ".jpg"), type: "jpeg", quality: 82 });
-    index.push({ name, title: info.title });
-    console.log("נוצר", path.relative(process.cwd(), path.join(DIR, name + ".pdf")), "-", info.title);
-    await page.close();
+    let sizes = ["A4"];
+    for (const size of ["A4", "A3"]) {
+      if (size === "A3" && !sizes.includes("A3")) continue;
+      const S = SIZES[size];
+      const out = size === "A4" ? name : name + "-" + size.toLowerCase();
+      const page = await browser.newPage({ viewport: { width: mm(S.w), height: mm(S.h) }, deviceScaleFactor: 1.5 });
+      await page.goto("file://" + path.join(DIR, name + ".html"), { waitUntil: "networkidle" });
+      if (S.zoom !== 1) await page.addStyleTag({ content: `@page{size:${S.w}mm ${S.h}mm;margin:0} html,body{width:${S.w}mm!important;height:${S.h}mm!important} .page{zoom:${S.zoom}}` });
+      await page.evaluate(() => document.fonts.ready);
+      const info = await page.evaluate(() => {
+        const el = document.querySelector(".page") || document.body;
+        const m = document.querySelector('meta[name="poster-sizes"]');
+        return { title: document.title, sizes: m ? m.content.toUpperCase().split(/[\s,]+/) : [], over: el.scrollHeight - el.clientHeight, overW: el.scrollWidth - el.clientWidth };
+      });
+      if (size === "A4") sizes = sizes.concat(info.sizes);
+      if (info.over > 1 || info.overW > 1) console.warn(`אזהרה (${out}): התוכן גולש מהעמוד (${info.over}px לגובה, ${info.overW}px לרוחב)`);
+      await page.pdf({ path: path.join(DIR, out + ".pdf"), width: S.w + "mm", height: S.h + "mm", printBackground: true, preferCSSPageSize: true });
+      await page.screenshot({ path: path.join(PREVIEW, out + ".jpg"), type: "jpeg", quality: 82, scale: "css" });
+      const title = size === "A4" ? info.title : `${info.title} - ${size}`;
+      index.push({ name: out, title, src: name });
+      console.log("נוצר", path.relative(process.cwd(), path.join(DIR, out + ".pdf")), "-", title);
+      await page.close();
+    }
   }
   await browser.close();
   // רשימת המודעות ושמותיהן - נשלחת לאתר עם הקבצים

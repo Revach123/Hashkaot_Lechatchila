@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>המודעה הראשית</title>
+<meta name="poster-sizes" content="A4 A3">
 <style>
 @font-face{font-family:FRL;src:url(../src/fonts/frl-hebrew-700.woff2) format("woff2");font-weight:700;unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+FB1D-FB4F}
 @font-face{font-family:FRL;src:url(../src/fonts/frl-latin-700.woff2) format("woff2");font-weight:700;unicode-range:U+0000-00FF,U+2000-206F}
@@ -26,7 +27,7 @@ body{font-family:Heebo,Arial,sans-serif;color:var(--ink);background:var(--paper)
 .page>*{flex-shrink:0}
 
 /* ---------- ראש המודעה ---------- */
-.top{position:relative;background:var(--navy);color:#fff;padding:7mm 13mm 0;text-align:center;overflow:hidden}
+.top{position:relative;background:var(--navy);color:#fff;padding:5mm 13mm 0;text-align:center;overflow:hidden}
 .top::before{content:"";position:absolute;inset:0;background:
   radial-gradient(60mm 60mm at 88% 8%,rgba(143,209,106,.28),transparent 70%),
   radial-gradient(80mm 70mm at 6% 95%,rgba(201,154,59,.30),transparent 70%),
@@ -34,61 +35,66 @@ body{font-family:Heebo,Arial,sans-serif;color:var(--ink);background:var(--paper)
 .top::after{content:"";position:absolute;inset:0;opacity:.13;background-image:radial-gradient(rgba(255,255,255,.9) .35mm,transparent .4mm);background-size:5mm 5mm}
 .top>*{position:relative;z-index:1}
 .bsd{position:absolute;top:5mm;right:9mm;font:700 10pt FRL,serif;color:#fff;z-index:2}
-.kicker{display:inline-flex;align-items:center;gap:3mm;font:700 12.5pt Heebo;color:var(--gold-l);letter-spacing:.3mm;border:.35mm solid rgba(242,212,138,.55);border-radius:20mm;padding:1.4mm 6mm;margin-bottom:2.5mm}
+.kicker{display:inline-flex;align-items:center;gap:3mm;font:700 10.5pt Heebo;color:var(--gold-l);letter-spacing:.3mm;border:.35mm solid rgba(242,212,138,.55);border-radius:20mm;padding:1mm 5mm;margin-bottom:1.5mm}
 .kicker i{width:2mm;height:2mm;border-radius:50%;background:var(--green-l)}
-h1{font:900 44pt/1 FRL,serif;letter-spacing:.2mm}
-h1 .sp{display:block;font:800 52pt/1 Heebo,sans-serif;color:var(--gold-l);direction:ltr;letter-spacing:-.5mm}
+h1{font:900 34pt/1 FRL,serif;letter-spacing:.2mm}
+h1 .sp{display:block;font:800 42pt/1 Heebo,sans-serif;color:var(--gold-l);direction:ltr;letter-spacing:-.5mm}
 h1 .lm{display:block;color:#fff;margin-top:1mm}
-.sub{font:800 19pt/1.2 Heebo;color:var(--green-l);margin-top:2mm}
-.by{font:700 15.5pt FRL,serif;color:#fff;margin-top:1.5mm}
-.by b{color:var(--gold-l)}
-.audience{font:500 11.5pt Heebo;color:rgba(255,255,255,.85);margin-top:1mm}
-.wave{display:block;width:calc(100% + 26mm);height:9mm;margin:3mm -13mm 0}
+.audience{font:500 10pt Heebo;color:rgba(255,255,255,.85);margin-top:1mm}
+.wave{display:block;width:calc(100% + 26mm);height:7mm;margin:2mm -13mm 0}
+
+/* ---------- מכתבי גדולי ההוראה ---------- */
+.letters{margin:0 13mm;text-align:center}
+.letters h2{font:900 19pt/1.1 FRL,serif;color:var(--navy);display:flex;align-items:center;justify-content:center;gap:4mm}
+.letters h2::before,.letters h2::after{content:"";width:22mm;height:.5mm;background:linear-gradient(90deg,transparent,var(--gold))}
+.letters h2::after{transform:scaleX(-1)}
+.letters .row{display:flex;justify-content:center;align-items:flex-start;gap:5mm;margin-top:2.5mm}
+.letters img{height:var(--lh,101mm);display:block;background:#fff;padding:1.2mm;border:.35mm solid var(--line);border-radius:1.5mm;box-shadow:0 1.2mm 4mm rgba(11,31,77,.16)}
 
 /* ---------- הקריאה ---------- */
-.call{margin:-1mm 13mm 0;background:#fff;border:.6mm solid var(--gold);border-radius:6mm;padding:3.5mm 6mm 3.5mm;text-align:center;box-shadow:0 2mm 6mm rgba(11,31,77,.12);position:relative;z-index:2}
-.call .t1{font:700 15pt FRL,serif;color:var(--navy)}
-.call .t2{font:900 25pt/1.15 FRL,serif;color:var(--green);margin-top:1mm}
+.call{margin:3.5mm 13mm 0;background:#fff;border:.6mm solid var(--gold);border-radius:6mm;padding:2.2mm 5mm;text-align:center;box-shadow:0 2mm 6mm rgba(11,31,77,.12);position:relative;z-index:2}
+.call .t1{font:700 12pt FRL,serif;color:var(--navy)}
+.call .t2{font:900 19pt/1.15 FRL,serif;color:var(--green);margin-top:.5mm}
 .call .t2 em{font-style:normal;color:var(--navy)}
-.call .t3{font:500 10.5pt Heebo;color:var(--muted);margin-top:1mm}
+.call .t3{font:500 8.8pt Heebo;color:var(--muted);margin-top:.6mm}
 
 /* ---------- המסלולים ---------- */
-.tracks{display:flex;justify-content:center;gap:3mm;margin:4.5mm 13mm 0;flex-wrap:wrap}
-.tracks span{font:800 12.5pt Heebo;color:#fff;border-radius:20mm;padding:2mm 5.5mm}
+.tracks{display:flex;justify-content:center;gap:2.5mm;margin:3mm 13mm 0;flex-wrap:wrap}
+.tracks span{font:800 10pt Heebo;color:#fff;border-radius:20mm;padding:1.3mm 4.5mm}
 .tracks span:nth-child(1){background:var(--navy2)}
 .tracks span:nth-child(2){background:var(--green)}
 .tracks span:nth-child(3){background:#b7802a}
 .tracks span:nth-child(4){background:#7a3e8f}
 
 /* ---------- המתווה ---------- */
-.plan{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin:4.5mm 13mm 0}
-.pt{display:flex;align-items:center;gap:3.5mm;background:#fff;border:.35mm solid var(--line);border-radius:4.5mm;padding:2.6mm 4mm}
-.pt .ic{flex:none;width:12mm;height:12mm;border-radius:3.5mm;display:grid;place-items:center;background:#eaf3e1;color:var(--green)}
-.pt .ic svg{width:7mm;height:7mm}
-.pt b{display:block;font:800 13pt/1.2 Heebo;color:var(--navy)}
-.pt small{display:block;font:500 10pt/1.3 Heebo;color:var(--muted);margin-top:.6mm}
+.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:2.2mm;margin:3mm 13mm 0}
+.pt{display:flex;align-items:center;gap:2mm;background:#fff;border:.35mm solid var(--line);border-radius:3.5mm;padding:1.8mm 2.2mm}
+.pt .ic{flex:none;width:8.5mm;height:8.5mm;border-radius:2.5mm;display:grid;place-items:center;background:#eaf3e1;color:var(--green)}
+.pt .ic svg{width:5mm;height:5mm}
+.pt b{display:block;font:800 9.5pt/1.15 Heebo;color:var(--navy)}
+.pt small{display:block;font:500 7.6pt/1.25 Heebo;color:var(--muted);margin-top:.4mm}
 
 /* ---------- ההרשמה ---------- */
-.reg{margin:4.5mm 13mm 0}
-.phone{background:var(--green);color:#fff;border-radius:6mm;padding:3.5mm 6mm;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+.reg{margin:3mm 13mm 0}
+.phone{background:var(--green);color:#fff;border-radius:5mm;padding:2.2mm 6mm;display:flex;flex-direction:row;align-items:center;gap:6mm;justify-content:center;position:relative;overflow:hidden}
 .phone::after{content:"";position:absolute;left:-12mm;bottom:-16mm;width:45mm;height:45mm;border-radius:50%;background:rgba(255,255,255,.08)}
-.phone .lbl{font:800 13pt Heebo;color:#dff2cf;display:flex;align-items:center;gap:2mm}
+.phone .lbl{font:800 11pt Heebo;flex:none;color:#dff2cf;display:flex;align-items:center;gap:2mm}
 .phone .lbl svg{width:5.5mm;height:5.5mm}
-.phone .num{font:800 44pt/1.05 Heebo;direction:ltr;text-align:right;letter-spacing:.3mm;margin-top:1mm}
-.phone .ext{font:500 10.5pt Heebo;color:#e9f6de;margin-top:1mm}
+.phone .num{font:800 30pt/1.05 Heebo;direction:ltr;letter-spacing:.3mm;flex:none}
+.phone .ext{font:500 8.8pt/1.35 Heebo;color:#e9f6de}
 
-.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;margin:3.5mm 13mm 0}
-.w{background:#fff;border:.35mm solid var(--line);border-radius:4mm;padding:2.3mm 2.5mm;text-align:center}
-.w b{display:block;font:800 11.5pt Heebo;color:var(--navy)}
-.w span{display:block;font:500 9.5pt/1.3 Heebo;color:var(--muted);margin-top:.8mm}
-.w span.ltr{direction:ltr;font-size:9pt}
-.easy{text-align:center;font:700 12pt Heebo;color:var(--green);margin-top:3mm}
+.ways{display:grid;grid-template-columns:repeat(3,1fr);gap:2.5mm;margin:2.5mm 13mm 0}
+.w{background:#fff;border:.35mm solid var(--line);border-radius:3mm;padding:1.5mm 2mm;text-align:center}
+.w b{display:block;font:800 9.5pt Heebo;color:var(--navy)}
+.w span{display:block;font:500 8pt/1.25 Heebo;color:var(--muted);margin-top:.4mm}
+.w span.ltr{direction:ltr;font-size:7.8pt}
+.easy{text-align:center;font:700 9.5pt Heebo;color:var(--green);margin-top:2mm}
 
 /* ---------- תחתית ---------- */
-.foot{margin-top:auto;padding:2mm 13mm 4mm;text-align:center}
-.foot img{height:15mm;display:block;margin:0 auto}
+.foot{margin-top:auto;padding:1.5mm 13mm 3mm;text-align:center}
+.foot img{height:10mm;display:block;margin:0 auto}
 .foot .site{font:800 13pt Heebo;color:var(--navy);direction:ltr;margin-top:1mm}
-.foot .legal{font:400 7.6pt/1.35 Heebo;color:var(--muted);margin-top:1.5mm}
+.foot .legal{font:400 6.6pt/1.3 Heebo;color:var(--muted);margin-top:1mm}
 .band{height:3mm;background:linear-gradient(90deg,var(--green),var(--gold),var(--navy2))}
 </style>
 </head>
@@ -98,11 +104,17 @@ h1 .lm{display:block;color:#fff;margin-top:1mm}
     <span class="bsd">בס"ד</span>
     <div class="kicker"><i></i>קול קורא · רישום מקדים<i></i></div>
     <h1><span class="sp">S&amp;P 500</span><span class="lm">למהדרין</span></h1>
-    <p class="sub">ללא צורך בהיתר עיסקא</p>
-    <p class="by">על פי קריאת <b>גדולי ההוראה שליט"א</b></p>
     <p class="audience">רישום מקדים לציבור בני התורה המדקדקים</p>
     <svg class="wave" viewBox="0 0 210 13" preserveAspectRatio="none"><path d="M0 13V6c30 7 60 7 105 0s75-7 105 0v7z" fill="#fbf8f1"/></svg>
   </header>
+
+  <section class="letters">
+    <h2>קריאת גדולי ההוראה שליט"א</h2>
+    <div class="row">
+      <img src="img/letter-1.jpg" alt="מכתב גדולי ההוראה - א">
+      <img src="img/letter-2.jpg" alt="מכתב גדולי ההוראה - ב">
+    </div>
+  </section>
 
   <section class="call">
     <p class="t1">היענו לקריאת גדולי ההוראה</p>
