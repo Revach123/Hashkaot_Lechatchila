@@ -39,11 +39,13 @@ const TOKEN = process.env.SITE_AGENT_TOKEN || "";
 const REPO = process.env.GITHUB_REPOSITORY || "Revach123/Hashkaot_Lechatchila";
 const PDFS = ["hoveret-yokra-bayit.pdf"];
 const VECTOR = "hoveret-yokra-bayit-vector.pdf";   // קובץ וקטורי לדפוס (booklet/vector.js) - לא נשמר בענף, רק נשלח לאתר   // מעתה רק הגרסה להדפסה ביתית (הקודמות נשמרות כגרסאות קודמות)
-const TARGETS = { all: "החוברת - הגרסה להדפסה ביתית (booklet/src/yokra.html עם body.home)", regular: "החוברת - הגרסה להדפסה ביתית", yokra: "החוברת - הגרסה להדפסה ביתית", site: "האתר (index.html)" };
+const TARGETS = { all: "החוברת - הגרסה להדפסה ביתית (booklet/src/yokra.html עם body.home)", regular: "החוברת - הגרסה להדפסה ביתית", yokra: "החוברת - הגרסה להדפסה ביתית", site: "האתר (index.html)", poster: "המודעות לתלייה (booklet/poster/*.html)" };
 // הערה לאתר: הקבצים שהסוכן רשאי לשנות, וצילומי המסך שנשלחים לבדיקה (booklet/agent/site-shot.mjs)
 const SITE_PATHS = ["index.html", "privacy.html", "letters", "logo.svg", "logo.png", "fonts"];
 const SITE_SHOTS = ["site-desktop.jpg", "site-mobile.jpg"];
-const BRANCH_RE = /^(booklet|site)-note-\d+$/;
+const BRANCH_RE = /^(booklet|site|poster)-note-\d+$/;
+// הערה למודעות: כל booklet/poster/<שם>.html הוא מודעה (גרסה). נבנות ב-booklet/poster/build.js
+const POSTER_DIR = "booklet/poster";
 
 function die(msg) { console.error(msg); process.exit(1); }
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
@@ -104,9 +106,10 @@ async function fetchNote() {
   }
 
   // ענף: המשך לטיוטה קיימת, או ענף חדש מ-main המעודכן
-  const isSite = data.note.target === "site";
+  const area = data.note.target === "site" || data.note.target === "poster" ? data.note.target : "booklet";
+  const isSite = area !== "booklet";    // אתר / מודעות: בלי קובץ וקטורי ובלי היסטוריית החוברת
   const base = data.base_branch && BRANCH_RE.test(data.base_branch) ? data.base_branch : "";
-  const branch = base || `${isSite ? "site" : "booklet"}-note-${id}`;
+  const branch = base || `${area}-note-${id}`;
   try { git("fetch", "origin", "main"); } catch { /* בלי רשת */ }
   if (base) {
     git("fetch", "origin", base); git("checkout", "-f", "-B", base, `origin/${base}`);
@@ -115,7 +118,7 @@ async function fetchNote() {
   }
   else { try { git("checkout", "-f", "-B", branch, "origin/main"); } catch { git("checkout", "-f", "-B", branch); } }
   fs.rmSync(path.join(ROOT, "booklet", VECTOR), { force: true });
-  fs.writeFileSync(META, JSON.stringify({ id: Number(id), branch, base_pr: data.base_pr || null, vector: !isSite && !!data.note.vector, site: isSite }));
+  fs.writeFileSync(META, JSON.stringify({ id: Number(id), branch, base_pr: data.base_pr || null, vector: !isSite && !!data.note.vector, site: area === "site", poster: area === "poster" }));
   output("branch", branch);
   output("base_pr", data.base_pr || "");
 
@@ -124,7 +127,7 @@ async function fetchNote() {
     ? "\n## הערות קודמות שכבר טופלו בטיוטה הזו (להקשר בלבד - כבר בוצעו)\n" +
       data.chain.map((c) => `### הערה ${c.id}\n${c.text}\n${c.summary ? `\nמה בוצע: ${c.summary}\n` : ""}`).join("\n")
     : "";
-  const prompt = fs.readFileSync(path.join(ROOT, "booklet", "agent", isSite ? "SITE_PROMPT.md" : "PROMPT.md"), "utf8") + `
+  const prompt = fs.readFileSync(path.join(ROOT, "booklet", "agent", { site: "SITE_PROMPT.md", poster: "POSTER_PROMPT.md" }[area] || "PROMPT.md"), "utf8") + `
 ---
 
 # ההערה לטיפול (מספר ${n.id})
@@ -163,6 +166,7 @@ async function finish() {
   summary = summary.slice(0, 7000);
 
   if (meta.site) return finishSite(id, branch, basePr, summary);
+  if (meta.poster) return finishPoster(id, branch, basePr, summary);
 
   // קובץ וקטורי: אם התבקש בטופס, או שהסוכן כבר הכין אותו (כשההערה ביקשה במלל)
   const vecFile = path.join(ROOT, "booklet", VECTOR);
@@ -246,6 +250,48 @@ async function finishSite(id, branch, basePr, summary) {
   console.log(`טיוטת אתר מוכנה: הערה ${id}, PR ${pr}`);
 }
 
+// ---------- finish - הערה למודעות ----------
+async function finishPoster(id, branch, basePr, summary) {
+  const changed = git("status", "--porcelain", "--", POSTER_DIR);
+  if (!changed) { await report(id, "no_change", { summary: summary || "לא בוצעו שינויים במודעות." }); console.log("אין שינויים במודעות"); return; }
+  await report(id, "working", { progress: { stage: "publishing" } }).catch(() => {});
+  // בונים את כל המודעות (PDF + תצוגה), ושולחים רק את אלו שהשתנו / נוספו בטיוטה הזו
+  execFileSync("node", [path.join(ROOT, POSTER_DIR, "build.js")], { cwd: ROOT, stdio: "inherit" });
+  const dir = path.join(ROOT, POSTER_DIR);
+  const names = fs.readdirSync(dir).filter((f) => f.endsWith(".html")).map((f) => f.slice(0, -5));
+  let touched = [];
+  try {
+    const base = git("merge-base", "HEAD", "origin/main");
+    const diff = git("diff", "--name-only", base, "--", POSTER_DIR).split("\n").concat(git("status", "--porcelain", "--", POSTER_DIR).split("\n").map((l) => l.slice(3)));
+    // שינוי בקובץ משותף (תמונה, גופן) - כל המודעות
+    touched = diff.some((f) => f && !/\.(html|pdf)$/.test(f) && !/preview\//.test(f)) ? names : names.filter((n) => diff.some((f) => f.endsWith("/" + n + ".html")));
+  } catch { touched = names; }
+  if (!touched.length) touched = names;
+  git("add", "-A", "--", POSTER_DIR);
+  git("commit", "-m", `מודעות: תיקונים לפי הערה ${id}\n\n${summary.slice(0, 2000)}`);
+  git("push", "origin", `HEAD:refs/heads/${branch}`);
+  let pr = basePr;
+  if (!pr) {
+    pr = (await githubApi("POST", "/pulls", {
+      title: `מודעות: תיקונים לפי הערה ${id}`, head: branch, base: "main",
+      body: `טיוטת מודעות שהכין הסוכן לפי הערה ${id} מדף "השארת הערות ותיקונים".\nאישור - מדף ההערות באתר.\n\n${summary}`,
+    })).number;
+  } else await githubApi("POST", `/issues/${pr}/comments`, { body: `עדכון לפי הערה ${id}:\n\n${summary}` }).catch(() => {});
+  let index = [];
+  try { index = JSON.parse(fs.readFileSync(path.join(dir, "preview", "index.json"), "utf8")); } catch { /* ריק */ }
+  const labels = Object.fromEntries(index.filter((x) => touched.includes(x.name)).map((x) => [x.name, x.title]));
+  for (const n of touched) {
+    await site("PUT", `id=${id}&name=poster-${n}.pdf`, fs.readFileSync(path.join(dir, n + ".pdf")), true);
+    const jpg = path.join(dir, "preview", n + ".jpg");
+    if (fs.existsSync(jpg)) await site("PUT", `id=${id}&name=poster-${n}.jpg`, fs.readFileSync(jpg), true);
+  }
+  let title = "";
+  const tf = path.join(ROOT, "agent-output", "title.txt");
+  if (fs.existsSync(tf)) title = fs.readFileSync(tf, "utf8").split("\n")[0].trim().slice(0, 80);
+  await report(id, "ready", { summary, branch, pr, title, progress: { labels } });
+  console.log(`טיוטת מודעות מוכנה: הערה ${id}, PR ${pr}, ${touched.length} מודעות`);
+}
+
 // ---------- fail ----------
 async function fail() {
   const id = String(process.env.NOTE_ID || readMeta().id || "");
@@ -263,7 +309,7 @@ async function decide(action) {
   const pending = await (await site("GET", "pending=1")).json();
   const item = (pending[action] || []).find((x) => String(x.id) === id);
   if (!item || !item.pr) die(`הערה ${id} לא ממתינה ל-${action}`);
-  if (action === "publish") await githubApi("PUT", `/pulls/${item.pr}/merge`, { merge_method: "squash", commit_title: `${item.target === "site" ? "אתר" : "חוברת"}: תיקונים לפי הערה ${id}` });
+  if (action === "publish") await githubApi("PUT", `/pulls/${item.pr}/merge`, { merge_method: "squash", commit_title: `${{ site: "אתר", poster: "מודעות" }[item.target] || "חוברת"}: תיקונים לפי הערה ${id}` });
   else await githubApi("PATCH", `/pulls/${item.pr}`, { state: "closed" });
   await report(id, action === "publish" ? "published" : "discarded");
   console.log(`${action === "publish" ? "פורסם" : "בוטל"}: הערה ${id}, PR ${item.pr}`);
