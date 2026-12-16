@@ -20,6 +20,7 @@
 //     עם הסבר לא חובה, וההצעות שהתקבלו נשלחות לסוכן יחד כהערה אחת.
 //
 // משתנים ב-Cloudflare Pages (Settings -> Variables and Secrets):
+//   AGENT_TOKEN_2 (Secret, לא חובה) - אסימון סוכן נוסף, תקף במקביל ל-AGENT_TOKEN
 //   AGENT_TOKEN  (Secret) - מחרוזת אקראית ארוכה. אותו ערך בסוד של הסוכן (בענן: סוד רשת לאתר; ב-actions: SITE_AGENT_TOKEN)
 //   GH_TOKEN     (Secret, לא חובה ב-cloud) - GitHub fine-grained token למאגר: Contents + Pull requests = Read and write.
 //                בלעדיו "אישור ופרסום" מתבצע בריצה הבאה של הסוכן ולא מיד.
@@ -33,7 +34,9 @@ import { buildSimpleMail, sendRaw, adminFrom, SITE } from "./_mail.js";
 export const DEFAULT_REPO = "Revach123/Hashkaot_Lechatchila";
 export const repo = (env) => String(env.GH_REPO || DEFAULT_REPO).trim();
 export const agentMode = (env) => (String(env.AGENT_MODE || "").trim() === "actions" ? "actions" : "cloud");
-export const agentConfigured = (env) => !!env.AGENT_TOKEN && (agentMode(env) === "cloud" || !!env.GH_TOKEN);
+/** אסימוני סוכן תקפים: AGENT_TOKEN ו-AGENT_TOKEN_2 (לא חובה) */
+export const agentTokens = (env) => [env.AGENT_TOKEN, env.AGENT_TOKEN_2].map((t) => String(t || "")).filter((t) => t.length >= 20);
+export const agentConfigured = (env) => agentTokens(env).length > 0 && (agentMode(env) === "cloud" || !!env.GH_TOKEN);
 export const canUseGithub = (env) => !!env.GH_TOKEN;
 
 export const TARGETS = { all: "החוברת", regular: "החוברת", yokra: "החוברת", site: "האתר", poster: "המודעות" };
@@ -188,12 +191,15 @@ export async function dispatchNote(env, noteId) {
 
 /** השוואה בזמן קבוע של אסימון הסוכן */
 export function agentAuthorized(request, env) {
-  const expected = String(env.AGENT_TOKEN || "");
   const got = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  if (expected.length < 20 || got.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ got.charCodeAt(i);
-  return diff === 0;
+  let ok = false;
+  for (const expected of agentTokens(env)) {
+    if (got.length !== expected.length) continue;
+    let diff = 0;
+    for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ got.charCodeAt(i);
+    if (diff === 0) ok = true;
+  }
+  return ok;
 }
 
 // ---------- מייל "גרסה חדשה מוכנה" ----------
