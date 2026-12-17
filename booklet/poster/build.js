@@ -7,6 +7,9 @@
 // גדלים: המודעה מעוצבת ב-A4. כדי לקבל ממנה גם גרסת A3 (אותו עיצוב מוגדל פי 1.414) מוסיפים ב-<head>:
 //   <meta name="poster-sizes" content="A4 A3">
 // ונוצרים גם <שם>-a3.pdf + preview/<שם>-a3.jpg.
+// מודעה בגודל אחר (למשל B5 לעלונים, 176x250 מ"מ) מעוצבת בגודל הזה ומסומנת ב-<head>:
+//   <meta name="poster-page" content="B5">   (או A4L - A4 לרוחב, 297x210 מ"מ, למשל טופס הרישום tofes.html)
+// (וגם @page, html/body ו-.page בגודל הזה). אז <שם>.pdf נוצר בגודל B5.
 const path = require("path");
 const fs = require("fs");
 const { chromium } = require("playwright");
@@ -24,14 +27,17 @@ const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
   fs.mkdirSync(PREVIEW, { recursive: true });
   const browser = await chromium.launch();
   const index = [];
-  const SIZES = { A4: { w: 210, h: 297, zoom: 1 }, A3: { w: 297, h: 420, zoom: Math.SQRT2 } };
+  const SIZES = { A4: { w: 210, h: 297, zoom: 1 }, A3: { w: 297, h: 420, zoom: Math.SQRT2 }, B5: { w: 176, h: 250, zoom: 1 }, A4L: { w: 297, h: 210, zoom: 1 } };
   const mm = (v) => Math.round((v / 25.4) * 96);
   for (const name of files) {
-    let sizes = ["A4"];
-    for (const size of ["A4", "A3"]) {
-      if (size === "A3" && !sizes.includes("A3")) continue;
+    const html = fs.readFileSync(path.join(DIR, name + ".html"), "utf8");
+    const pm = html.match(/<meta\s+name="poster-page"\s+content="([^"]+)"/i);
+    const base = pm && SIZES[pm[1].trim().toUpperCase()] ? pm[1].trim().toUpperCase() : "A4";
+    let sizes = [base];
+    for (const size of [base, "A3"]) {
+      if (size === "A3" && (base !== "A4" || !sizes.includes("A3"))) continue;
       const S = SIZES[size];
-      const out = size === "A4" ? name : name + "-" + size.toLowerCase();
+      const out = size === base ? name : name + "-" + size.toLowerCase();
       const page = await browser.newPage({ viewport: { width: mm(S.w), height: mm(S.h) }, deviceScaleFactor: 1.5 });
       await page.goto("file://" + path.join(DIR, name + ".html"), { waitUntil: "networkidle" });
       if (S.zoom !== 1) await page.addStyleTag({ content: `@page{size:${S.w}mm ${S.h}mm;margin:0} html,body{width:${S.w}mm!important;height:${S.h}mm!important} .page{zoom:${S.zoom}}` });
@@ -41,11 +47,11 @@ const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
         const m = document.querySelector('meta[name="poster-sizes"]');
         return { title: document.title, sizes: m ? m.content.toUpperCase().split(/[\s,]+/) : [], over: el.scrollHeight - el.clientHeight, overW: el.scrollWidth - el.clientWidth };
       });
-      if (size === "A4") sizes = sizes.concat(info.sizes);
+      if (size === base) sizes = sizes.concat(info.sizes);
       if (info.over > 1 || info.overW > 1) console.warn(`אזהרה (${out}): התוכן גולש מהעמוד (${info.over}px לגובה, ${info.overW}px לרוחב)`);
       await page.pdf({ path: path.join(DIR, out + ".pdf"), width: S.w + "mm", height: S.h + "mm", printBackground: true, preferCSSPageSize: true });
       await page.screenshot({ path: path.join(PREVIEW, out + ".jpg"), type: "jpeg", quality: 82, scale: "css" });
-      const title = size === "A4" ? info.title : `${info.title} - ${size}`;
+      const title = size === base ? info.title : `${info.title} - ${size}`;
       index.push({ name: out, title, src: name });
       console.log("נוצר", path.relative(process.cwd(), path.join(DIR, out + ".pdf")), "-", title);
       await page.close();
