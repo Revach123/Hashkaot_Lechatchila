@@ -54,7 +54,7 @@ h1 .lm{color:var(--gold)}
 .letters h2{font:700 19pt/1.1 FRL,serif;color:var(--navy)}
 .letters .orn{margin-top:1.8mm}
 .letters .row{display:flex;justify-content:center;align-items:flex-start;gap:3mm;margin-top:2mm}
-.letters img{height:110mm;width:auto;display:block;background:#fff;padding:.8mm;border:.25mm solid var(--gold-l)}
+.letters img{height:116mm;width:auto;display:block;background:#fff;padding:.8mm;border:.25mm solid var(--gold-l)}
 
 /* הקריאה */
 .call{margin-top:2mm}
@@ -85,11 +85,12 @@ h1 .lm{color:var(--gold)}
 .ways p+p{border-top:.2mm solid var(--line)}
 .ways b{font:700 10.5pt FRL,serif;color:var(--navy);margin-left:1.5mm}
 .ways .ltr{direction:ltr;unicode-bidi:isolate}
-.easy{font:700 11pt FRL,serif;color:var(--navy);margin-top:1.8mm}
+.easy{font:700 13pt/1.45 FRL,serif;color:var(--navy);text-align:justify;text-align-last:justify;width:max-content}
 
 /* תחתית */
 .foot{margin-top:auto;padding-top:1.5mm}
-.foot img{height:10.5mm;display:block;margin:0 auto}
+.foot-row{display:flex;justify-content:space-between;align-items:center;gap:6mm}
+.foot img{height:17mm;display:block}
 .foot .legal{font:400 7.4pt/1.35 FRL,serif;color:var(--muted);margin-top:1.4mm}
 </style>
 </head>
@@ -114,7 +115,6 @@ h1 .lm{color:var(--gold)}
   <section class="call">
     <p class="a">היענו לקריאת גדולי ההוראה</p>
     <p class="b">הירשמו, והשפיעו לדורות!</p>
-    <p class="c">יש בכך זיכוי הרבים וקידוש ה'</p>
   </section>
 
   <p class="lbl plan-h">המתווה בקצרה</p>
@@ -125,7 +125,7 @@ h1 .lm{color:var(--gold)}
     <div><span class="n">ד</span><b>מתווה "גלאט הון"</b><span class="d">ללא צורך בהיתר עיסקא</span></div>
   </section>
   <p class="tracks">קרנות פנסיה<em>◆</em>קרנות השתלמות<em>◆</em>גמל להשקעה<em>◆</em>חיסכון לכל ילד</p>
-  <p class="info">ניתן לקבל חוברת הסבר ומידע על דרך ההשקעה לכתחילה, בפקס: בשלוחה 7 בקו המידע, או במייל: <span class="ltr">a033065323@gmail.com</span>, כתבו בשורת הנושא: "חוברת מידע".</p>
+  <p class="info">ניתן לקבל חוברת הסבר ומידע על דרך ההשקעה לכתחילה, בפקס: בשלוחה 7 בקו המידע, או במייל: <span class="ltr">a033065323@gmail.com</span>,<br>כתבו בשורת הנושא: "חוברת מידע".</p>
 
   <section class="reg">
     <div class="phone">
@@ -139,10 +139,11 @@ h1 .lm{color:var(--gold)}
       <p><b>בטופס ידני</b>אצל הרבנים המחתימים בכוללים</p>
     </div>
   </section>
-  <p class="easy">ההרשמה קלה ומהירה, אינה דורשת הכנות כלשהן, ואינה מחייבת</p>
-
   <footer class="foot">
-    <img src="../../logo.svg" alt="השקעה לכתחילה">
+    <div class="foot-row">
+      <p class="easy">ההרשמה קלה ומהירה, אינה דורשת<br>הכנות כלשהן, ואינה מחייבת</p>
+      <img src="../../logo.svg" alt="השקעה לכתחילה">
+    </div>
     <p class="legal">מדובר ברישום בלבד, הרישום אינו מחייב, ואין לראות בדברים המלצה, שיווק, או ייעוץ השקעות, או תחליף לשיקול דעת עצמאי.</p>
   </footer>
 </div>
