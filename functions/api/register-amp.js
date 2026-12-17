@@ -32,7 +32,8 @@ export async function onRequest({ request, env }) {
     const list = bad.map((b) => FIELD_NAMES[b] || b).join(", ");
     return json({ ok: false, message: "נא לתקן: " + list }, 400, h);
   }
-  try { await saveRegistration(env, r, "email"); }
+  let saved;
+  try { saved = await saveRegistration(env, r, "email"); }
   catch { return json({ ok: false, message: "אירעה תקלה בשמירה. אפשר להירשם באתר lehathila.com או בטלפון 03-306-5323." }, 500, h); }
-  return json({ ok: true, first_name: r.first_name }, 200, h);
+  return json({ ok: true, first_name: r.first_name, updated: !!saved.updated }, 200, h);
 }
