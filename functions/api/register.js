@@ -16,7 +16,8 @@ export async function onRequest({ request, env }) {
 
   const { r, bad } = normalize(d);
   if (bad.length) return json({ ok: false, error: "invalid", fields: bad }, 400);
-  try { await saveRegistration(env, r, "web"); }
+  let saved;
+  try { saved = await saveRegistration(env, r, "web"); }
   catch { return json({ ok: false, error: "db_error" }, 500); }
-  return json({ ok: true });
+  return json({ ok: true, updated: !!saved.updated });
 }

@@ -715,7 +715,10 @@ input.ltr{direction:ltr;text-align:right}
       .then(function (res) {
         if (!res.ok) throw new Error(res.error || 'error');
         var card = document.getElementById('formCard');
-        card.innerHTML = '<div class="done"><div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>תודה, הרישום התקבל</h2><p>הפרטים נשמרו. ניצור קשר כשהמסלולים יהיו זמינים.</p><button class="btn btn-primary" type="button" data-close-form>סגירה</button></div>';
+        var msg = res.updated
+          ? '<h2>כבר נרשמת בעבר - הרישום עודכן</h2><p>הפרטים הקודמים הוחלפו בפרטים ששלחת עכשיו. לתיקון נוסף של הרישום אפשר למלא את הטופס שוב עם אותו מספר זהות, או להתקשר 03-306-5323.</p>'
+          : '<h2>תודה, הרישום התקבל</h2><p>הפרטים נשמרו. ניצור קשר כשהמסלולים יהיו זמינים.</p>';
+        card.innerHTML = '<div class="done"><div class="tick"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' + msg + '<button class="btn btn-primary" type="button" data-close-form>סגירה</button></div>';
         document.getElementById('formOverlay').scrollTo({ top: 0, behavior: 'smooth' });
       })
       .catch(function () {
