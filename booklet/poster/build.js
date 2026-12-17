@@ -8,7 +8,7 @@
 //   <meta name="poster-sizes" content="A4 A3">
 // ונוצרים גם <שם>-a3.pdf + preview/<שם>-a3.jpg.
 // מודעה בגודל אחר (למשל B5 לעלונים, 176x250 מ"מ) מעוצבת בגודל הזה ומסומנת ב-<head>:
-//   <meta name="poster-page" content="B5">
+//   <meta name="poster-page" content="B5">   (או A4L - A4 לרוחב, 297x210 מ"מ, למשל טופס הרישום tofes.html)
 // (וגם @page, html/body ו-.page בגודל הזה). אז <שם>.pdf נוצר בגודל B5.
 const path = require("path");
 const fs = require("fs");
@@ -27,7 +27,7 @@ const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
   fs.mkdirSync(PREVIEW, { recursive: true });
   const browser = await chromium.launch();
   const index = [];
-  const SIZES = { A4: { w: 210, h: 297, zoom: 1 }, A3: { w: 297, h: 420, zoom: Math.SQRT2 }, B5: { w: 176, h: 250, zoom: 1 } };
+  const SIZES = { A4: { w: 210, h: 297, zoom: 1 }, A3: { w: 297, h: 420, zoom: Math.SQRT2 }, B5: { w: 176, h: 250, zoom: 1 }, A4L: { w: 297, h: 210, zoom: 1 } };
   const mm = (v) => Math.round((v / 25.4) * 96);
   for (const name of files) {
     const html = fs.readFileSync(path.join(DIR, name + ".html"), "utf8");
