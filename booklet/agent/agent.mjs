@@ -39,7 +39,7 @@ const TOKEN = process.env.SITE_AGENT_TOKEN || "";
 const REPO = process.env.GITHUB_REPOSITORY || "Revach123/Hashkaot_Lechatchila";
 const PDFS = ["hoveret-yokra-bayit.pdf"];
 const VECTOR = "hoveret-yokra-bayit-vector.pdf";   // קובץ וקטורי לדפוס (booklet/vector.js) - לא נשמר בענף, רק נשלח לאתר   // מעתה רק הגרסה להדפסה ביתית (הקודמות נשמרות כגרסאות קודמות)
-const TARGETS = { all: "החוברת - הגרסה להדפסה ביתית (booklet/src/yokra.html עם body.home)", regular: "החוברת - הגרסה להדפסה ביתית", yokra: "החוברת - הגרסה להדפסה ביתית", site: "האתר (index.html)", poster: "המודעות לתלייה (booklet/poster/*.html)" };
+const TARGETS = { all: "החוברת - הגרסה להדפסה ביתית (booklet/src/yokra.html עם body.home)", regular: "החוברת - הגרסה להדפסה ביתית", yokra: "החוברת - הגרסה להדפסה ביתית", site: "האתר (index.html)", poster: "המודעות לתלייה (booklet/poster/*.html)", tofes: "טופס ההחתמה בלבד (booklet/poster/tofes.html) - לא לשנות את שאר המודעות" };
 // הערה לאתר: הקבצים שהסוכן רשאי לשנות, וצילומי המסך שנשלחים לבדיקה (booklet/agent/site-shot.mjs)
 const SITE_PATHS = ["index.html", "privacy.html", "letters", "logo.svg", "logo.png", "fonts"];
 const SITE_SHOTS = ["site-desktop.jpg", "site-mobile.jpg"];
@@ -106,7 +106,8 @@ async function fetchNote() {
   }
 
   // ענף: המשך לטיוטה קיימת, או ענף חדש מ-main המעודכן
-  const area = data.note.target === "site" || data.note.target === "poster" ? data.note.target : "booklet";
+  // טופס ההחתמה (tofes) עובר באותו מסלול של המודעות: ענף poster-note-N, POSTER_PROMPT.md, build.js
+  const area = data.note.target === "site" || data.note.target === "poster" ? data.note.target : data.note.target === "tofes" ? "poster" : "booklet";
   const isSite = area !== "booklet";    // אתר / מודעות: בלי קובץ וקטורי ובלי היסטוריית החוברת
   const base = data.base_branch && BRANCH_RE.test(data.base_branch) ? data.base_branch : "";
   const branch = base || `${area}-note-${id}`;
@@ -312,7 +313,7 @@ async function decide(action) {
   const pending = await (await site("GET", "pending=1")).json();
   const item = (pending[action] || []).find((x) => String(x.id) === id);
   if (!item || !item.pr) die(`הערה ${id} לא ממתינה ל-${action}`);
-  if (action === "publish") await githubApi("PUT", `/pulls/${item.pr}/merge`, { merge_method: "squash", commit_title: `${{ site: "אתר", poster: "מודעות" }[item.target] || "חוברת"}: תיקונים לפי הערה ${id}` });
+  if (action === "publish") await githubApi("PUT", `/pulls/${item.pr}/merge`, { merge_method: "squash", commit_title: `${{ site: "אתר", poster: "מודעות", tofes: "טופס ההחתמה" }[item.target] || "חוברת"}: תיקונים לפי הערה ${id}` });
   else await githubApi("PATCH", `/pulls/${item.pr}`, { state: "closed" });
   await report(id, action === "publish" ? "published" : "discarded");
   console.log(`${action === "publish" ? "פורסם" : "בוטל"}: הערה ${id}, PR ${item.pr}`);
