@@ -10,6 +10,8 @@
 // מודעה בגודל אחר (למשל B5 לעלונים, 176x250 מ"מ) מעוצבת בגודל הזה ומסומנת ב-<head>:
 //   <meta name="poster-page" content="B5">
 // (וגם @page, html/body ו-.page בגודל הזה). אז <שם>.pdf נוצר בגודל B5.
+// גם למודעה כזו אפשר להוסיף גדלים נוספים: <meta name="poster-sizes" content="B5 A4 A3"> - אותו עיצוב מוגדל לכל גודל
+// (<שם>-a4.pdf, <שם>-a3.pdf). כשיחס הגובה-רוחב שונה מעט, העמוד מתרחב מעט בכיוון אחד והתוכן ממלא אותו.
 const path = require("path");
 const fs = require("fs");
 const { chromium } = require("playwright");
@@ -34,13 +36,18 @@ const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
     const pm = html.match(/<meta\s+name="poster-page"\s+content="([^"]+)"/i);
     const base = pm && SIZES[pm[1].trim().toUpperCase()] ? pm[1].trim().toUpperCase() : "A4";
     let sizes = [base];
-    for (const size of [base, "A3"]) {
-      if (size === "A3" && (base !== "A4" || !sizes.includes("A3"))) continue;
-      const S = SIZES[size];
+    for (const size of [base].concat(["A4", "A3", "B5"].filter((x) => x !== base))) {
+      if (size !== base && !sizes.includes(size)) continue;
+      if (size !== base && index.some((x) => x.name === name + "-" + size.toLowerCase())) continue;
+      const S = SIZES[size], B = SIZES[base];
       const out = size === base ? name : name + "-" + size.toLowerCase();
       const page = await browser.newPage({ viewport: { width: mm(S.w), height: mm(S.h) }, deviceScaleFactor: 1.5 });
       await page.goto("file://" + path.join(DIR, name + ".html"), { waitUntil: "networkidle" });
-      if (S.zoom !== 1) await page.addStyleTag({ content: `@page{size:${S.w}mm ${S.h}mm;margin:0} html,body{width:${S.w}mm!important;height:${S.h}mm!important} .page{zoom:${S.zoom}}` });
+      if (size !== base) {
+        // הגדלה (או הקטנה) מהגודל שבו המודעה מעוצבת. A4->A3: פי 1.414 בדיוק
+        const z = Math.min(S.w / B.w, S.h / B.h);
+        await page.addStyleTag({ content: `@page{size:${S.w}mm ${S.h}mm;margin:0} html,body{width:${S.w}mm!important;height:${S.h}mm!important} .page{zoom:${z};width:${(S.w / z).toFixed(3)}mm!important;height:${(S.h / z).toFixed(3)}mm!important}` });
+      }
       await page.evaluate(() => document.fonts.ready);
       const info = await page.evaluate(() => {
         const el = document.querySelector(".page") || document.body;
@@ -51,7 +58,7 @@ const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
       if (info.over > 1 || info.overW > 1) console.warn(`אזהרה (${out}): התוכן גולש מהעמוד (${info.over}px לגובה, ${info.overW}px לרוחב)`);
       await page.pdf({ path: path.join(DIR, out + ".pdf"), width: S.w + "mm", height: S.h + "mm", printBackground: true, preferCSSPageSize: true });
       await page.screenshot({ path: path.join(PREVIEW, out + ".jpg"), type: "jpeg", quality: 82, scale: "css" });
-      const title = size === base ? info.title : `${info.title} - ${size}`;
+      const title = size === base ? info.title + (base !== "A4" && sizes.length > 1 ? ` - ${base}` : "") : `${info.title} - ${size}`;
       index.push({ name: out, title, src: name });
       console.log("נוצר", path.relative(process.cwd(), path.join(DIR, out + ".pdf")), "-", title);
       await page.close();

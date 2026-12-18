@@ -15,7 +15,7 @@
       תיקונים ב-`booklet/src`, `node booklet/build.js --preview` ובדיקת העמודים, כתיבת `agent-output/title.txt` ו-`agent-output/summary.md`.
       **הערה לאתר** (fetch כותב "ענף site-note-N", וה-prompt מתחיל ב"הערה לאתר"): התיקונים בקובצי האתר (`index.html` וכו'),
       הבדיקה ב-`node booklet/agent/site-shot.mjs` - הכול לפי ה-prompt.
-      **הערה למודעות** (ענף poster-note-N): עריכה / יצירה של מודעות ב-`booklet/poster/*.html` (כל קובץ = גרסה),
+      **הערה למודעות או לטופס ההחתמה** (ענף poster-note-N): עריכה / יצירה של מודעות ב-`booklet/poster/*.html` (כל קובץ = גרסה),
       בנייה ובדיקה ב-`node booklet/poster/build.js` - לפי ה-prompt.
    3. `node booklet/build.js` (רק בהערה לחוברת; במודעות finish בונה לבד)
    4. `node booklet/agent/agent.mjs finish`
