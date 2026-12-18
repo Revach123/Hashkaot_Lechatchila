@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>ניהול רישומים - השקעה לכתחילה</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <style>
 @font-face{font-family:Heebo;src:url(fonts/Heebo-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:Heebo;src:url(fonts/Heebo-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
@@ -170,6 +174,17 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
 .empty{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:40px;text-align:center;color:var(--muted)}
 .st-sent{color:var(--green);font-weight:700}.st-error{color:var(--err);font-weight:700}.st-test,.st-limited{color:var(--warn);font-weight:700}
 .log td.d{font-size:12.5px;color:var(--muted);word-break:break-word;max-width:520px}
+.sg-top{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.sg-top .tot{background:var(--navy);color:#fff;border-radius:14px;padding:12px 18px}
+.sg-top .tot b{font:700 30px "Frank Ruhl Libre",serif;display:block;line-height:1.1}
+.sg-top .tot small{opacity:.85}
+.sg-top .tot2{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.sg-top .tot2 b{color:var(--ink)}
+table.sg td,table.sg th{text-align:center}
+table.sg td.nm{text-align:right}
+table.sg td.nm small{display:block;color:var(--muted);font-size:12.5px}
+table.sg tr.off td{opacity:.5}
+table.sg tr.det td{background:#f7f8f5;text-align:right;font-size:13px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;box-shadow:0 10px 30px -10px rgba(0,0,0,.4);z-index:50}
 </style>
 </head>
@@ -209,13 +224,14 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
   <header class="top"><div class="wrap">
     <img src="logo.svg" alt="">
     <h1>ניהול רישומים</h1>
-    <div class="tabs"><button class="on" data-tab="reg">נרשמים</button><button data-tab="log">יומן מיילים</button><button data-tab="live">גרסאות באתר</button><button data-tab="users" id="usersTab" hidden>משתמשים</button></div>
+    <div class="tabs"><button class="on" data-tab="reg">נרשמים</button><button data-tab="log">יומן מיילים</button><button data-tab="signers">מחתימים</button><button data-tab="live">גרסאות באתר</button><button data-tab="users" id="usersTab" hidden>משתמשים</button></div>
     <span class="sp"></span>
     <span id="who" style="color:var(--muted);font-size:13px;direction:ltr"></span>
     <details class="dl" id="booklet">
       <summary class="btn btn-green" title="חוברת המידע (PDF) - להדפסה ולהפצה"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>הורדת החוברת<svg class="car" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
       <div class="dl-menu">
         <a href="/booklet/hoveret-yokra-bayit.pdf?download=1" download><b>החוברת</b><small>הגרסה העדכנית (להדפסה ביתית)</small></a>
+        <a href="/booklet/poster/tofes.pdf?download=1" download><b>טופס רישום להחתמה</b><small>טבלת רישום ידני לכוללים (2 עמודים)</small></a>
         <div class="dl-sep">גרסאות קודמות</div>
         <a class="old" href="/booklet/hoveret-yokra.pdf?download=1" download><b>עיצוב מהודר (כהה)</b><small>לבית דפוס - לא מתעדכנת</small></a>
         <a class="old" href="/booklet/hoveret.pdf?download=1" download><b>עיצוב רגיל</b><small>לא מתעדכנת</small></a>
@@ -301,6 +317,13 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
       </div>
       <p style="color:var(--muted);margin:18px 0 10px">בקשות "הצטרפות" שהגיעו במייל, והאם טופס ההצטרפות נשלח (500 האחרונות).</p>
       <table class="log"><thead><tr><th>זמן</th><th>אימייל</th><th>סטטוס</th><th>פרטים</th></tr></thead><tbody id="logBody"></tbody></table>
+    </section>
+
+    <section id="tabSigners" hidden>
+      <div class="sg-top"><div class="tot"><small>סך הכול מצטרפים (דיווחי המחתימים)</small><b id="sgTotal">0</b></div><div class="tot2" id="sgTotals"></div>
+        <a class="btn btn-light" href="/signers" target="_blank" rel="noopener" style="margin-inline-start:auto">דף המחתימים ↗</a></div>
+      <p style="color:var(--muted);margin:0 0 12px;font-size:14px">כל אחד יכול להירשם בדף המחתימים (/signers) עם שם ומייל ולקבל קישור אישי. כל מחתים רואה רק את המספרים שלו ואת הסך הכולל; כאן - לפי שם. לחיצה על שורה מציגה את הדיווחים.</p>
+      <div style="overflow-x:auto"><table class="log sg"><thead id="sgHead"></thead><tbody id="sgBody"></tbody></table></div>
     </section>
 
     <section id="tabLive" hidden>
@@ -623,10 +646,11 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
   document.querySelectorAll('.tabs button').forEach(function (b) {
     b.addEventListener('click', function () {
       document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      $('tabReg').hidden = b.dataset.tab !== 'reg'; $('tabLog').hidden = b.dataset.tab !== 'log'; $('tabUsers').hidden = b.dataset.tab !== 'users'; $('tabLive').hidden = b.dataset.tab !== 'live';
+      $('tabReg').hidden = b.dataset.tab !== 'reg'; $('tabLog').hidden = b.dataset.tab !== 'log'; $('tabUsers').hidden = b.dataset.tab !== 'users'; $('tabLive').hidden = b.dataset.tab !== 'live'; $('tabSigners').hidden = b.dataset.tab !== 'signers';
       if (b.dataset.tab === 'log') loadLog();
       if (b.dataset.tab === 'live') loadLive();
       if (b.dataset.tab === 'users') loadUsers();
+      if (b.dataset.tab === 'signers') loadSigners();
     });
   });
   $('sendBtn').addEventListener('click', function () {
@@ -681,6 +705,45 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
       .catch(function (err) { toast(UERR[err.message] || 'שגיאה: ' + err.message); });
   });
 
+  // ---------- מחתימים ----------
+  var SG_COLS = ['joiners', 'pension', 'child', 'hishtalmut', 'gemel', 'sal', 'mortgage'], sgFields = {}, sgOwner = false;
+  function sgVal(f, v) { return v ? (f === 'sal' ? '₪' : '') + fmtNum(v) : '·'; }
+  function loadSigners() {
+    api('/api/admin/signers').then(function (j) {
+      sgFields = j.fields || {}; sgOwner = !!j.owner;
+      var lbl = function (f) { return esc((sgFields[f] || [f])[0]); };
+      $('sgTotal').textContent = fmtNum(j.total && j.total.joiners);
+      $('sgTotals').innerHTML = SG_COLS.slice(1).map(function (f) { return '<span>' + lbl(f) + ': <b>' + sgVal(f, j.total && j.total[f]) + '</b></span>'; }).join('');
+      $('sgHead').innerHTML = '<tr><th>מחתים</th>' + SG_COLS.map(function (f) { return '<th>' + lbl(f) + '</th>'; }).join('') + '<th>דיווחים</th><th>דיווח אחרון</th><th></th></tr>';
+      $('sgBody').innerHTML = (j.signers || []).map(function (s) {
+        var acts = sgOwner ? '<button class="btn btn-light" data-sg="resend" data-id="' + s.id + '">שליחת הקישור</button>' +
+          (s.disabled ? '<button class="btn btn-light" data-sg="enable" data-id="' + s.id + '">החזרת גישה</button>' : '<button class="btn btn-red" data-sg="disable" data-id="' + s.id + '">חסימה</button>') : '';
+        return '<tr data-row="' + s.id + '" class="' + (s.disabled ? 'off' : '') + '" style="cursor:pointer"><td class="nm"><b>' + esc(s.name) + '</b><small class="ltr">' + esc(s.email) + (s.phone ? ' · ' + esc(phoneFmt(s.phone)) : '') + '</small></td>' +
+          SG_COLS.map(function (f) { return '<td>' + sgVal(f, s[f]) + '</td>'; }).join('') + '<td>' + fmtNum(s.reports) + '</td><td style="white-space:nowrap">' + (s.last_report ? fmtDate(s.last_report) : '') + '</td><td style="white-space:nowrap">' + acts + '</td></tr>';
+      }).join('') || '<tr><td colspan="' + (SG_COLS.length + 4) + '" style="text-align:center;color:var(--muted)">עדיין אין מחתימים</td></tr>';
+    }).catch(function () {});
+  }
+  $('sgBody').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-sg]');
+    if (b) {
+      var a = b.dataset.sg;
+      if (a === 'disable' && !confirm('לחסום את הקישור של המחתים? הדיווחים שלו לא ייספרו בסך הכולל.')) return;
+      api('/api/admin/signers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: Number(b.dataset.id), action: a }) })
+        .then(function () { toast(a === 'resend' ? 'הקישור נשלח למייל של המחתים' : 'עודכן'); loadSigners(); }).catch(function (err) { toast('שגיאה: ' + err.message); });
+      return;
+    }
+    var tr = e.target.closest('tr[data-row]'); if (!tr) return;
+    var nx = tr.nextElementSibling;
+    if (nx && nx.classList.contains('det')) { nx.remove(); return; }
+    api('/api/admin/signers?id=' + tr.dataset.row).then(function (j) {
+      var rows = (j.reports || []).map(function (r) {
+        return '<div' + (r.deleted ? ' style="text-decoration:line-through;opacity:.6"' : '') + '>' + fmtDate(r.created_at) + ' — ' + SG_COLS.filter(function (f) { return r[f]; }).map(function (f) { return esc((sgFields[f] || [f])[0]) + ': ' + sgVal(f, r[f]); }).join(', ') + (r.note ? ' · ' + esc(r.note) : '') + (r.deleted ? ' (בוטל)' : '') + '</div>';
+      }).join('') || 'אין דיווחים';
+      var d = document.createElement('tr'); d.className = 'det'; d.innerHTML = '<td colspan="' + (SG_COLS.length + 4) + '">' + rows + '</td>';
+      tr.after(d);
+    }).catch(function () {});
+  });
+
   // ---------- גרסאות באתר ----------
   var LV_ST = { ready: 'טיוטה ממתינה לאישור', published: 'אושרה', publish_requested: 'ממתינה לפרסום', discard_requested: 'ממתינה לביטול', discarded: 'בוטלה', continued: 'הומשכה', snapshot: 'עותק' };
   var liveOwner = false;
@@ -733,7 +796,8 @@ td .ltr{direction:ltr;unicode-bidi:isolate}
   views('');
   load().then(function () {
     showApp(true);
-    if (location.hash === '#live') { var t = document.querySelector('.tabs button[data-tab="live"]'); if (t) t.click(); }
+    var hashTab = (location.hash.match(/^#(live|signers)$/) || [])[1];
+    if (hashTab) { var t = document.querySelector('.tabs button[data-tab="' + hashTab + '"]'); if (t) t.click(); }
   }).catch(function (err) {
     if (err.message === 'pending' || err.message === 'denied' || err.message === 'unauthorized') return;
     showLogin(LOGIN_ERR[err.message] || 'שגיאה: ' + err.message);

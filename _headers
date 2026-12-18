@@ -10,3 +10,9 @@
 /notes.html
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store
+/signers
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+/signers.html
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

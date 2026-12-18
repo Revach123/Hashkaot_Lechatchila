@@ -57,11 +57,26 @@ export const FIELD_NAMES = {
   email: "אימייל", funds: "סימון קופה אחת לפחות", consent: "אישור העברת המידע",
 };
 
+/** שמירת רישום. רישום חוזר עם אותו מספר זהות מעדכן את הרישום הקיים (הפרטים האחרונים גוברים), במקום להוסיף שורה כפולה.
+ *  תאריך הרישום המקורי נשמר; הערות ריקות לא מוחקות הערות קודמות. מחזיר { updated } - האם היה רישום קודם. */
 export async function saveRegistration(env, r, source) {
-  await getDb(env).prepare(
+  const db = getDb(env);
+  const prev = await db.prepare(`SELECT id FROM registrations WHERE id_number = ? ORDER BY id DESC LIMIT 1`).bind(r.id_number).first();
+  if (prev) {
+    await db.prepare(
+      `UPDATE registrations SET first_name = ?, last_name = ?, phone = ?, email = ?, pension = ?,
+         child_count = ?, hishtalmut_count = ?, gemel_count = ?, invest = ?, invest_amount = ?, mortgage = ?,
+         notes = COALESCE(NULLIF(?, ''), notes), source = ?
+       WHERE id = ?`
+    ).bind(r.first_name, r.last_name, r.phone, r.email, r.pension, r.child_count, r.hishtalmut_count, r.gemel_count,
+      r.invest, r.invest_amount, r.mortgage, r.notes || "", source, prev.id).run();
+    return { updated: true };
+  }
+  await db.prepare(
     `INSERT INTO registrations (created_at, first_name, last_name, id_number, phone, email, pension,
        child_count, hishtalmut_count, gemel_count, invest, invest_amount, mortgage, notes, source)
      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
   ).bind(new Date().toISOString(), r.first_name, r.last_name, r.id_number, r.phone, r.email, r.pension,
     r.child_count, r.hishtalmut_count, r.gemel_count, r.invest, r.invest_amount, r.mortgage, r.notes, source).run();
+  return { updated: false };
 }

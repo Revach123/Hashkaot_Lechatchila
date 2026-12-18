@@ -68,7 +68,7 @@ export async function onRequest({ request, env }) {
     if (request.method === "POST" && url.searchParams.get("propose")) {
       const b = await request.json().catch(() => ({}));
       const text = String(b.text || "").trim().slice(0, 20000);
-      const target = ["all", "site", "poster"].includes(b.target) ? b.target : "all";
+      const target = ["all", "site", "poster", "tofes"].includes(b.target) ? b.target : "all";
       if (!text) return json({ ok: false, error: "empty" }, 400, NO_STORE);
       const res = await db.prepare(`INSERT INTO booklet_notes (created_at, created_by, text, target, status, updated_at) VALUES (?,?,?,?,?,?)`)
         .bind(now(), "הסוכן (הצעה)", text, target, "queued", now()).run();

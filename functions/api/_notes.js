@@ -20,6 +20,7 @@
 //     עם הסבר לא חובה, וההצעות שהתקבלו נשלחות לסוכן יחד כהערה אחת.
 //
 // משתנים ב-Cloudflare Pages (Settings -> Variables and Secrets):
+//   AGENT_TOKEN_2 (Secret, לא חובה) - אסימון סוכן נוסף, תקף במקביל ל-AGENT_TOKEN
 //   AGENT_TOKEN  (Secret) - מחרוזת אקראית ארוכה. אותו ערך בסוד של הסוכן (בענן: סוד רשת לאתר; ב-actions: SITE_AGENT_TOKEN)
 //   GH_TOKEN     (Secret, לא חובה ב-cloud) - GitHub fine-grained token למאגר: Contents + Pull requests = Read and write.
 //                בלעדיו "אישור ופרסום" מתבצע בריצה הבאה של הסוכן ולא מיד.
@@ -33,17 +34,20 @@ import { buildSimpleMail, sendRaw, adminFrom, SITE } from "./_mail.js";
 export const DEFAULT_REPO = "Revach123/Hashkaot_Lechatchila";
 export const repo = (env) => String(env.GH_REPO || DEFAULT_REPO).trim();
 export const agentMode = (env) => (String(env.AGENT_MODE || "").trim() === "actions" ? "actions" : "cloud");
-export const agentConfigured = (env) => !!env.AGENT_TOKEN && (agentMode(env) === "cloud" || !!env.GH_TOKEN);
+/** אסימוני סוכן תקפים: AGENT_TOKEN ו-AGENT_TOKEN_2 (לא חובה) */
+export const agentTokens = (env) => [env.AGENT_TOKEN, env.AGENT_TOKEN_2].map((t) => String(t || "")).filter((t) => t.length >= 20);
+export const agentConfigured = (env) => agentTokens(env).length > 0 && (agentMode(env) === "cloud" || !!env.GH_TOKEN);
 export const canUseGithub = (env) => !!env.GH_TOKEN;
 
-export const TARGETS = { all: "החוברת", regular: "החוברת", yokra: "החוברת", site: "האתר", poster: "המודעות" };
+export const TARGETS = { all: "החוברת", regular: "החוברת", yokra: "החוברת", site: "האתר", poster: "המודעות", tofes: "טופס ההחתמה" };
 // הערה לאתר (target = site) - הסוכן משנה את דף האתר (index.html ועוד) בענף site-note-N, ושולח צילומי מסך לבדיקה
 // הערה למודעות (target = poster) - הסוכן משנה / יוצר מודעות לתלייה (booklet/poster/*.html, כל קובץ = גרסה) בענף poster-note-N
 export const isSiteNote = (n) => !!n && n.target === "site";
-export const isPosterNote = (n) => !!n && n.target === "poster";
+// הערה לטופס ההחתמה (target = tofes) - כמו הערה למודעות (ענף poster-note-N), אבל רק booklet/poster/tofes.html; מספור גרסאות משלה
+export const isPosterNote = (n) => !!n && (n.target === "poster" || n.target === "tofes");
 /** סוג ההערה: booklet / site / poster - לכל סוג מספור גרסאות משלו, וטיוטה ממשיכה רק טיוטה מאותו סוג */
-export const areaOf = (t) => (t === "site" || t === "poster" ? t : "booklet");
-export const AREA_SQL = `CASE WHEN target IN ('site','poster') THEN target ELSE 'booklet' END`;
+export const areaOf = (t) => (t === "site" || t === "poster" || t === "tofes" ? t : "booklet");
+export const AREA_SQL = `CASE WHEN target IN ('site','poster','tofes') THEN target ELSE 'booklet' END`;
 export const DEFAULT_NOTIFY = "a033065323@gmail.com";
 export const MAIN_PDF = "hoveret-yokra-bayit.pdf";            // הגרסה היחידה של החוברת
 // החוברת שמוצגת באתר לציבור: נבחרת ע"י מנהל בדף הניהול (לשונית "גרסאות באתר"), ולא משתנה מעצמה כשמאשרים טיוטה.
@@ -188,12 +192,15 @@ export async function dispatchNote(env, noteId) {
 
 /** השוואה בזמן קבוע של אסימון הסוכן */
 export function agentAuthorized(request, env) {
-  const expected = String(env.AGENT_TOKEN || "");
   const got = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-  if (expected.length < 20 || got.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ got.charCodeAt(i);
-  return diff === 0;
+  let ok = false;
+  for (const expected of agentTokens(env)) {
+    if (got.length !== expected.length) continue;
+    let diff = 0;
+    for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ got.charCodeAt(i);
+    if (diff === 0) ok = true;
+  }
+  return ok;
 }
 
 // ---------- מייל "גרסה חדשה מוכנה" ----------
@@ -218,9 +225,9 @@ export async function notifyReady(env, note, onlyTo) {
     const done = items.filter((i) => i.status === "done"), skipped = items.filter((i) => i.status === "skipped");
     const link = `${SITE}/notes#n${note.id}`;
     const site = isSiteNote(note), poster = isPosterNote(note);
-    const what = site ? "האתר" : poster ? "המודעות" : "החוברת";
+    const tofes = note.target === "tofes", what = site ? "האתר" : tofes ? "טופס ההחתמה" : poster ? "המודעות" : "החוברת";
     const vtag = note.version_no ? `גרסה ${note.version_no}` : `הערה ${note.id}`;
-    const title = note.version_no ? `${site ? "אתר - " : poster ? "מודעות - " : ""}גרסה ${note.version_no} מוכנה - ${note.version_name || what}` : `קובצי ${what} מוכנים (הערה ${note.id})`;
+    const title = note.version_no ? `${site ? "אתר - " : tofes ? "טופס ההחתמה - " : poster ? "מודעות - " : ""}גרסה ${note.version_no} מוכנה - ${note.version_name || what}` : `קובצי ${what} מוכנים (הערה ${note.id})`;
     const text = `הסוכן סיים לטפל בהערה ${note.id}, והגרסה החדשה של ${what} מוכנה לבדיקה.\n` +
       (note.version_no ? `גרסה ${note.version_no}: ${note.version_name || ""}\n\n` : "\n") +
       (done.length ? "בוצע:\n" + done.map((i) => "- " + i.text).join("\n") + "\n\n" : "") +
