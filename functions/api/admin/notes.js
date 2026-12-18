@@ -99,7 +99,7 @@ export async function onRequest({ request, env }) {
         (s.quote ? `במקום: "${s.quote}"\nלכתוב: "${s.proposal}"` : `רעיון: ${s.proposal}`) +
         (s.comment ? `\nהסבר המאשר (${s.decided_by || ""}): ${s.comment}` : "")).join("\n\n");
       // ממשיך את הטיוטה הפתוחה האחרונה, אם יש - כך שהכול מצטבר לגרסה אחת
-      const open = await db.prepare(`SELECT id FROM booklet_notes WHERE status IN ('ready','queued','working','received') AND COALESCE(target, '') NOT IN ('site', 'poster') ORDER BY id DESC LIMIT 1`).first();
+      const open = await db.prepare(`SELECT id FROM booklet_notes WHERE status IN ('ready','queued','working','received') AND COALESCE(target, '') NOT IN ('site', 'poster', 'tofes') ORDER BY id DESC LIMIT 1`).first();
       const res = await db.prepare(`INSERT INTO booklet_notes (created_at, created_by, text, target, base_id, status, updated_at, notify_email) VALUES (?,?,?,?,?,?,?,?)`)
         .bind(nowIso(), auth.user, text.slice(0, MAX_TEXT), "all", open ? open.id : null, "received", nowIso(), notify || null).run();
       const noteId = res.meta.last_row_id;
@@ -152,7 +152,7 @@ export async function onRequest({ request, env }) {
       }
 
       if (action === "publish") {
-        const r = await gh(env, "PUT", `/pulls/${note.pr}/merge`, { merge_method: "squash", commit_title: `${{ site: "אתר", poster: "מודעות" }[note.target] || "חוברת"}: תיקונים לפי הערה ${id}` });
+        const r = await gh(env, "PUT", `/pulls/${note.pr}/merge`, { merge_method: "squash", commit_title: `${{ site: "אתר", poster: "מודעות", tofes: "טופס ההחתמה" }[note.target] || "חוברת"}: תיקונים לפי הערה ${id}` });
         if (!r.ok) return json({ ok: false, error: "merge_failed", detail: r.data && r.data.message }, 502, NO_STORE);
         await db.prepare(`UPDATE booklet_notes SET status = 'published', decided_by = ?, updated_at = ? WHERE pr = ?`).bind(auth.user, nowIso(), note.pr).run();
         return json({ ok: true }, 200, NO_STORE);

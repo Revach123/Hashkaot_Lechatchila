@@ -39,14 +39,15 @@ export const agentTokens = (env) => [env.AGENT_TOKEN, env.AGENT_TOKEN_2].map((t)
 export const agentConfigured = (env) => agentTokens(env).length > 0 && (agentMode(env) === "cloud" || !!env.GH_TOKEN);
 export const canUseGithub = (env) => !!env.GH_TOKEN;
 
-export const TARGETS = { all: "החוברת", regular: "החוברת", yokra: "החוברת", site: "האתר", poster: "המודעות" };
+export const TARGETS = { all: "החוברת", regular: "החוברת", yokra: "החוברת", site: "האתר", poster: "המודעות", tofes: "טופס ההחתמה" };
 // הערה לאתר (target = site) - הסוכן משנה את דף האתר (index.html ועוד) בענף site-note-N, ושולח צילומי מסך לבדיקה
 // הערה למודעות (target = poster) - הסוכן משנה / יוצר מודעות לתלייה (booklet/poster/*.html, כל קובץ = גרסה) בענף poster-note-N
 export const isSiteNote = (n) => !!n && n.target === "site";
-export const isPosterNote = (n) => !!n && n.target === "poster";
+// הערה לטופס ההחתמה (target = tofes) - כמו הערה למודעות (ענף poster-note-N), אבל רק booklet/poster/tofes.html; מספור גרסאות משלה
+export const isPosterNote = (n) => !!n && (n.target === "poster" || n.target === "tofes");
 /** סוג ההערה: booklet / site / poster - לכל סוג מספור גרסאות משלו, וטיוטה ממשיכה רק טיוטה מאותו סוג */
-export const areaOf = (t) => (t === "site" || t === "poster" ? t : "booklet");
-export const AREA_SQL = `CASE WHEN target IN ('site','poster') THEN target ELSE 'booklet' END`;
+export const areaOf = (t) => (t === "site" || t === "poster" || t === "tofes" ? t : "booklet");
+export const AREA_SQL = `CASE WHEN target IN ('site','poster','tofes') THEN target ELSE 'booklet' END`;
 export const DEFAULT_NOTIFY = "a033065323@gmail.com";
 export const MAIN_PDF = "hoveret-yokra-bayit.pdf";            // הגרסה היחידה של החוברת
 // החוברת שמוצגת באתר לציבור: נבחרת ע"י מנהל בדף הניהול (לשונית "גרסאות באתר"), ולא משתנה מעצמה כשמאשרים טיוטה.
@@ -224,9 +225,9 @@ export async function notifyReady(env, note, onlyTo) {
     const done = items.filter((i) => i.status === "done"), skipped = items.filter((i) => i.status === "skipped");
     const link = `${SITE}/notes#n${note.id}`;
     const site = isSiteNote(note), poster = isPosterNote(note);
-    const what = site ? "האתר" : poster ? "המודעות" : "החוברת";
+    const tofes = note.target === "tofes", what = site ? "האתר" : tofes ? "טופס ההחתמה" : poster ? "המודעות" : "החוברת";
     const vtag = note.version_no ? `גרסה ${note.version_no}` : `הערה ${note.id}`;
-    const title = note.version_no ? `${site ? "אתר - " : poster ? "מודעות - " : ""}גרסה ${note.version_no} מוכנה - ${note.version_name || what}` : `קובצי ${what} מוכנים (הערה ${note.id})`;
+    const title = note.version_no ? `${site ? "אתר - " : tofes ? "טופס ההחתמה - " : poster ? "מודעות - " : ""}גרסה ${note.version_no} מוכנה - ${note.version_name || what}` : `קובצי ${what} מוכנים (הערה ${note.id})`;
     const text = `הסוכן סיים לטפל בהערה ${note.id}, והגרסה החדשה של ${what} מוכנה לבדיקה.\n` +
       (note.version_no ? `גרסה ${note.version_no}: ${note.version_name || ""}\n\n` : "\n") +
       (done.length ? "בוצע:\n" + done.map((i) => "- " + i.text).join("\n") + "\n\n" : "") +

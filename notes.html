@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>הערות ותיקונים לחוברת - השקעה לכתחילה</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <!-- דף ההערות לסוכן העריכה של החוברת. השרת: functions/api/admin/notes.js, המהלך כולו: functions/api/_notes.js -->
 <style>
 @font-face{font-family:Heebo;src:url(fonts/Heebo-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -223,6 +227,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
       <button type="button" data-area="booklet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>טיפול בחוברת <span class="cnt" data-cnt="booklet" hidden></span></button>
       <button type="button" data-area="site"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg>טיפול באתר <span class="cnt" data-cnt="site" hidden></span></button>
       <button type="button" data-area="poster"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="1.5"/><path d="M8.5 7h7M8.5 10.5h7M8.5 14h4"/></svg>מודעות לתלייה <span class="cnt" data-cnt="poster" hidden></span></button>
+      <button type="button" data-area="tofes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/></svg>טופס ההחתמה <span class="cnt" data-cnt="tofes" hidden></span></button>
     </nav>
     <div class="banner" id="notConfigured" hidden>הסוכן עדיין לא הוגדר באתר. ההערות נשמרות, ואפשר לשלוח אותן לסוכן אחרי ההגדרה (ראה README).</div>
 
@@ -323,12 +328,15 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
       mail: 'שלח לי מייל כשהטיוטה של האתר מוכנה (עם צילומי מסך)' },
     poster: { what: 'המודעות', form: 'הערה חדשה לסוכן - מודעות לתלייה', base: 'המודעות הנוכחיות', vers: 'כל הגרסאות של המודעות', empty: 'למודעות',
       ph: 'כתבו כאן מה לשנות במודעה, או בקשו מודעות חדשות - למשל: "להכין 3 גרסאות: רקע בהיר, זהב, ומודעה לכוללים".\nכל מודעה היא גרסה נפרדת, ואפשר לבקש כמה בבת אחת.',
-      mail: 'שלח לי מייל כשהמודעות מוכנות (עם קובצי ה-PDF)' }
+      mail: 'שלח לי מייל כשהמודעות מוכנות (עם קובצי ה-PDF)' },
+    tofes: { what: 'טופס ההחתמה', form: 'הערה חדשה לסוכן - טופס ההחתמה', base: 'הטופס הנוכחי', vers: 'כל הגרסאות של טופס ההחתמה', empty: 'לטופס ההחתמה',
+      ph: 'כתבו כאן מה לתקן או לשנות בטופס ההחתמה (טבלת הרישום הידני): מלל, עמודות, מספר שורות, עיצוב.\nאפשר להדביק כאן מלל וצילומי מסך (Ctrl+V).',
+      mail: 'שלח לי מייל כשהטופס מוכן (עם קובץ ה-PDF)' }
   };
-  var areaOf = function (n) { return n && (n.target === 'site' || n.target === 'poster') ? n.target : 'booklet'; };
+  var areaOf = function (n) { return n && (n.target === 'site' || n.target === 'poster' || n.target === 'tofes') ? n.target : 'booklet'; };
   var isSite = function (n) { return areaOf(n) === 'site'; };
-  var isPoster = function (n) { return areaOf(n) === 'poster'; };
-  var area = (location.hash.match(/^#(site|poster)$/) || [])[1] || (AREAS[localStorage.getItem(AREA_KEY)] ? localStorage.getItem(AREA_KEY) : 'booklet');
+  var isPoster = function (n) { var a = areaOf(n); return a === 'poster' || a === 'tofes'; };   // טופס ההחתמה נבנה כמו המודעות
+  var area = (location.hash.match(/^#(site|poster|tofes)$/) || [])[1] || (AREAS[localStorage.getItem(AREA_KEY)] ? localStorage.getItem(AREA_KEY) : 'booklet');
   var inArea = function (n) { return areaOf(n) === area; };
   function setArea(a, keepScroll) {
     area = AREAS[a] ? a : 'booklet';
@@ -487,7 +495,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
   }
   // מודעות: לכל גרסה - תצוגה, שם, והורדת PDF
   function posterName(f) { return f.name.replace(/^poster-|\.(pdf|jpg)$/g, ''); }
-  function posterLabel(n, nm) { var l = progressOf(n).labels || {}; return l[nm] || (nm === 'modaa' ? 'המודעה הראשית' : nm); }
+  function posterLabel(n, nm) { var l = progressOf(n).labels || {}; return l[nm] || (nm === 'modaa' ? 'המודעה הראשית' : nm === 'tofes' ? 'טופס ההחתמה' : nm); }
   function postersHtml(n) {
     var fs = resultFiles(n), names = [];
     fs.forEach(function (f) { var nm = posterName(f); if (names.indexOf(nm) < 0) names.push(nm); });
@@ -532,7 +540,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
 
     return '<article class="note ' + (live ? 'live' : '') + (n.status === 'ready' ? ' ready' : '') + (n.status === 'error' ? ' error' : '') + '" id="n' + n.id + '">' +
       '<div class="nh"><span class="num">הערה #' + n.id + '</span>' + (n.created_by ? '<span class="who" title="נכתבה ע&quot;י">' + esc(n.created_by) + '</span>' : '') +
-      (isSite(n) ? '<span class="ref">אתר</span>' : isPoster(n) ? '<span class="ref">מודעות</span>' : '') + (n.version_no ? '<span class="vtag">גרסה ' + n.version_no + ' · ' + esc(n.version_name) + '</span>' : '') +
+      (isSite(n) ? '<span class="ref">אתר</span>' : areaOf(n) === 'tofes' ? '<span class="ref">טופס ההחתמה</span>' : isPoster(n) ? '<span class="ref">מודעות</span>' : '') + (n.version_no ? '<span class="vtag">גרסה ' + n.version_no + ' · ' + esc(n.version_name) + '</span>' : '') +
       '<span class="meta">' + d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) + '</span>' +
       (n.vector ? '<span class="ref">+ קובץ וקטורי</span>' : '') + (n.base_id ? '<span class="ref">המשך ל<a href="#n' + n.base_id + '">הערה #' + n.base_id + '</a></span>' : '') + '<span class="sp"></span>' +
       '<span class="badge ' + st[1] + '">' + (live ? '<span class="spin lg"></span>' : '') + st[0] + '</span></div>' +
@@ -598,7 +606,7 @@ ul.stages .ic{flex:none;width:22px;height:22px;display:grid;place-items:center;p
     var mine = notes.filter(inArea);
     $('list').innerHTML = mine.length ? mine.map(noteHtml).join('') : '<div class="card empty">עדיין אין הערות ' + AREAS[area].empty + '.</div>';
     // מספר הטיוטות שמחכות לאישור בכל לשונית
-    ['booklet', 'site', 'poster'].forEach(function (a) {
+    ['booklet', 'site', 'poster', 'tofes'].forEach(function (a) {
       var c = notes.filter(function (n) { return n.status === 'ready' && areaOf(n) === a; }).length;
       var el = document.querySelector('[data-cnt="' + a + '"]'); el.hidden = !c; el.textContent = c; el.title = c + ' טיוטות ממתינות לאישור';
     });
