@@ -20,6 +20,8 @@ const FILE_NAMES = {
   "modaa.pdf": ["modaa-lehathila.pdf", "השקעה לכתחילה - מודעה.pdf"],
   "modaa-a3.pdf": ["modaa-lehathila-a3.pdf", "השקעה לכתחילה - מודעה A3.pdf"],
   "modaa-alon.pdf": ["alon-lehathila.pdf", "השקעה לכתחילה - עלון.pdf"],
+  "modaa-alon-a4.pdf": ["alon-lehathila-a4.pdf", "השקעה לכתחילה - עלון A4.pdf"],
+  "modaa-alon-a3.pdf": ["alon-lehathila-a3.pdf", "השקעה לכתחילה - עלון A3.pdf"],
 };
 const SIGNER_FILES = /^\/booklet\/poster\/(?:preview\/)?[a-z0-9-]+\.(?:pdf|jpg)$/;
 const PUBLIC = "/booklet/hoveret-yokra-bayit.pdf";
@@ -84,7 +86,9 @@ export async function onRequest(context) {
   headers.set("X-Robots-Tag", "noindex, nofollow");
   if (res.ok && url.pathname.endsWith(".pdf")) {
     const mode = url.searchParams.get("download") === "1" ? "attachment" : "inline";
-    const [ascii, heb] = FILE_NAMES[url.pathname.split("/").pop()] || FILE_NAMES["hoveret.pdf"];
+    const file = url.pathname.split("/").pop();
+    // קובץ שאין לו שם מוגדר: מודעה - בשם הקובץ עצמו (לא "חוברת מידע")
+    const [ascii, heb] = FILE_NAMES[file] || (url.pathname.startsWith("/booklet/poster/") ? [`lehathila-${file}`, `השקעה לכתחילה - ${file}`] : FILE_NAMES["hoveret.pdf"]);
     headers.set("Content-Disposition", `${mode}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(heb)}`);
   }
   if (auth.cookie) headers.append("Set-Cookie", auth.cookie);
