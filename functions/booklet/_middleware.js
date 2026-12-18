@@ -5,7 +5,7 @@
 //   /booklet/hoveret-yokra-bayit.pdf - המהודרת ברקע בהיר, להדפסה ביתית - **החוברת היחידה שפתוחה לציבור** (כפתור "הורדת החוברת" באתר).
 //                                      הגרסה שמוצגת נבחרת ע"י מנהל בדף הניהול (לשונית "גרסאות באתר") ונשמרת ב-D1 -
 //                                      ראה LIVE_BOOKLET ב-api/_notes.js. אישור טיוטה בדף ההערות לא מחליף אותה.
-//   /booklet/poster/tofes.pdf        - טופס הרישום הידני להחתמה (booklet/poster/tofes.html) - פתוח לציבור (קישור באתר).
+//   /booklet/poster/tofes.pdf        - טופס הרישום הידני להחתמה (booklet/poster/tofes.html) - רק בדף הניהול (תפריט "הורדת החוברת").
 //   כל שאר הקבצים כאן - רק למחוברים לדף הניהול.
 import { adminAuth } from "../api/admin/_auth.js";
 import { ensureNoteTables, kvGet, kvSet, readFile, saveFile, LIVE_BOOKLET, MAIN_PDF } from "../api/_notes.js";
@@ -14,10 +14,9 @@ const FILE_NAMES = {
   "hoveret.pdf": ["hoveret-lehathila.pdf", "השקעה לכתחילה - חוברת מידע.pdf"],
   "hoveret-yokra.pdf": ["hoveret-lehathila-yokra.pdf", "השקעה לכתחילה - חוברת מידע (מהדורה מהודרת).pdf"],
   "hoveret-yokra-bayit.pdf": ["hoveret-lehathila.pdf", "השקעה לכתחילה - חוברת מידע.pdf"],
+  "tofes.pdf": ["tofes-rishum-lehathila.pdf", "השקעה לכתחילה - טופס רישום.pdf"],
 };
 const PUBLIC = "/booklet/hoveret-yokra-bayit.pdf";
-// קבצים סטטיים נוספים שפתוחים לציבור: [שם באנגלית, שם בעברית] להורדה
-const PUBLIC_STATIC = { "/booklet/poster/tofes.pdf": ["tofes-rishum-lehathila.pdf", "השקעה לכתחילה - טופס רישום.pdf"] };
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -59,17 +58,6 @@ export async function onRequest(context) {
     const headers = new Headers(res.headers);
     headers.set("Cache-Control", "public, max-age=300");
     if (res.ok) headers.set("Content-Disposition", disp);
-    return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
-  }
-
-  // טופס הרישום - פתוח לכולם, מהקובץ שבמאגר
-  if (PUBLIC_STATIC[url.pathname]) {
-    const [ascii, heb] = PUBLIC_STATIC[url.pathname];
-    const mode = url.searchParams.get("download") === "1" ? "attachment" : "inline";
-    const res = await context.next();
-    const headers = new Headers(res.headers);
-    headers.set("Cache-Control", "public, max-age=300");
-    if (res.ok) headers.set("Content-Disposition", `${mode}; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(heb)}`);
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
   }
 
