@@ -81,3 +81,11 @@ CREATE TABLE IF NOT EXISTS booklet_suggestions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, review_ref TEXT, kind TEXT, target TEXT, page INTEGER,
   quote TEXT, proposal TEXT, reason TEXT, status TEXT NOT NULL, decided_by TEXT, decided_at TEXT, comment TEXT, note_id INTEGER);
 CREATE TABLE IF NOT EXISTS booklet_kv (k TEXT PRIMARY KEY, v TEXT);
+
+-- דף המחתימים (/signers) - נוצרות אוטומטית גם ב-functions/api/_signers.js
+CREATE TABLE IF NOT EXISTS signers (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
+  phone TEXT, token TEXT NOT NULL UNIQUE, ip TEXT, last_mail_at TEXT, last_seen TEXT, disabled INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS signer_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, signer_id INTEGER NOT NULL, created_at TEXT NOT NULL,
+  joiners INTEGER DEFAULT 0, pension INTEGER DEFAULT 0, child INTEGER DEFAULT 0, hishtalmut INTEGER DEFAULT 0, gemel INTEGER DEFAULT 0,
+  sal INTEGER DEFAULT 0, mortgage INTEGER DEFAULT 0, note TEXT, deleted INTEGER DEFAULT 0);
+CREATE INDEX IF NOT EXISTS idx_signer_reports_signer ON signer_reports(signer_id);

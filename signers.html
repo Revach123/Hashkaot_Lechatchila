@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>דף המחתימים - השקעה לכתחילה</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<meta name="theme-color" content="#002160">
+<style>
+@font-face{font-family:Heebo;src:url(/fonts/Heebo-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Heebo;src:url(/fonts/Heebo-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Heebo;src:url(/fonts/Heebo-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Frank Ruhl Libre";src:url(/fonts/FrankRuhlLibre-Bold.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{--navy:#002160;--navy-2:#0c3480;--navy-deep:#00143d;--green:#346d0c;--green-2:#4a8f1a;--green-soft:#eaf3e1;--gold:#c9a24a;
+  --paper:#f4f6f2;--card:#fff;--ink:#18202e;--muted:#5a6476;--line:#dfe4da;--err:#b3261e;--radius:16px;--shadow:0 10px 30px -14px rgba(0,20,61,.28)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16.5px/1.7 Heebo,Arial,sans-serif}
+a{color:var(--navy-2)}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px}
+.top{background:#fff;border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:16px;height:66px}
+.top img{height:44px;display:block}
+.top .ttl{font:700 21px "Frank Ruhl Libre",serif;color:var(--navy)}
+.top .who{margin-inline-start:auto;color:var(--muted);font-size:14.5px;text-align:left}
+.hero{background:linear-gradient(160deg,var(--navy-deep),var(--navy) 60%,#0a2a6b);color:#fff;padding:34px 0 70px}
+.hero h1{font:700 32px/1.25 "Frank Ruhl Libre",serif;margin:0 0 6px}
+.hero p{margin:0;opacity:.85;max-width:640px}
+main{margin-top:-46px;padding-bottom:50px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px 22px;margin-bottom:18px}
+.card h2{font:700 22px "Frank Ruhl Libre",serif;color:var(--navy);margin:0 0 4px}
+.card .sub{color:var(--muted);margin:0 0 16px;font-size:15px}
+label{display:block;font-weight:500;font-size:15px;margin-bottom:12px}
+input,textarea{display:block;width:100%;margin-top:5px;font:inherit;padding:11px 13px;border:1.5px solid var(--line);border-radius:11px;background:#fbfcfa;color:var(--ink)}
+input:focus,textarea:focus{outline:none;border-color:var(--navy-2);background:#fff}
+input.bad{border-color:var(--err)}
+.ltr{direction:ltr;text-align:left}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;font:700 16px Heebo,Arial,sans-serif;text-decoration:none;border-radius:999px;padding:12px 26px;transition:background .2s,transform .1s}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.6;cursor:default}
+.btn-green{background:var(--green);color:#fff}.btn-green:hover{background:var(--green-2)}
+.btn-light{background:#eef1ea;color:var(--navy)}.btn-light:hover{background:#e2e7dc}
+.btn-sm{padding:8px 16px;font-size:14.5px}
+.msg{padding:12px 14px;border-radius:11px;margin:12px 0 0;font-size:15px}
+.msg.ok{background:var(--green-soft);color:#24510a}
+.msg.err{background:#fbeaea;color:var(--err)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}.hero h1{font-size:26px}}
+.join{max-width:520px;margin:0 auto}
+/* מספרים */
+.stat{border-radius:var(--radius);padding:22px 22px 18px;color:#fff;box-shadow:var(--shadow)}
+.stat.mine{background:linear-gradient(150deg,#2b5c0a,var(--green) 60%,#3f7d14)}
+.stat.all{background:linear-gradient(150deg,var(--navy-deep),var(--navy) 60%,var(--navy-2))}
+.stat .lbl{font-weight:500;opacity:.9}
+.stat .big{font:700 56px/1.05 "Frank Ruhl Libre",serif;margin:4px 0 2px}
+.stat .big small{font:500 17px Heebo,Arial,sans-serif;opacity:.85;margin-inline-start:6px}
+.stat ul{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid rgba(255,255,255,.22);display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:14.5px}
+.stat li{display:flex;justify-content:space-between;gap:8px}
+.stat li b{font-weight:700}
+/* דיווח */
+.fields{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 14px}
+@media (max-width:760px){.fields{grid-template-columns:1fr 1fr}}
+.fields label{margin-bottom:8px}
+.fields input{text-align:center;font-weight:700;font-size:18px}
+.fields .joiners input{border-color:var(--green);background:var(--green-soft)}
+.hint{color:var(--muted);font-size:13.5px;margin:2px 0 14px}
+.rep{width:100%;border-collapse:collapse;font-size:14.5px}
+.rep th,.rep td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.rep th{color:var(--muted);font-weight:500;font-size:13px}
+.rep td.nt{white-space:normal;text-align:right;color:var(--muted)}
+.rep button{background:none;border:0;color:var(--err);cursor:pointer;font:500 13.5px Heebo,Arial,sans-serif;text-decoration:underline}
+.tblwrap{overflow-x:auto}
+/* מסמכים */
+.docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.doc{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:13px;overflow:hidden;text-decoration:none;color:var(--ink);background:#fff;transition:box-shadow .2s,transform .2s}
+.doc:hover{box-shadow:var(--shadow);transform:translateY(-2px)}
+.doc .th{height:150px;background:#eef1ea center/cover no-repeat;display:grid;place-items:center;border-bottom:1px solid var(--line)}
+.doc .th svg{width:54px;height:54px;color:var(--navy)}
+.doc .tx{padding:10px 12px 12px}
+.doc b{display:block;color:var(--navy);font-size:15.5px}
+.doc small{color:var(--muted);font-size:13px;line-height:1.45;display:block}
+.link-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.link-row input{flex:1;min-width:220px;margin:0;font-size:14px}
+.foot{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 20px;border-radius:999px;z-index:50;font-weight:500}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a href="/"><img src="/logo.svg" alt="השקעה לכתחילה"></a>
+  <span class="ttl">דף המחתימים</span>
+  <span class="who" id="who"></span>
+</div></header>
+<section class="hero"><div class="wrap">
+  <h1>יחד מצרפים עוד ועוד שומרי תורה ומצוות</h1>
+  <p>כאן מורידים את כל החומרים להחתמה, מדווחים כמה הצטרפו דרככם, ורואים את המספר הכולל של כל המצטרפים.</p>
+</div></section>
+
+<main class="wrap">
+  <div class="card" id="loading">טוען...</div>
+
+  <!-- כניסה ראשונה -->
+  <section id="joinView" hidden>
+    <div class="card join">
+      <h2>כניסה ראשונה</h2>
+      <p class="sub">הקלידו שם ומייל. תקבלו קישור אישי (גם למייל) - דרכו נכנסים בכל פעם, מדווחים ורואים את המספרים.</p>
+      <form id="joinForm" novalidate>
+        <label>שם מלא<input id="jName" autocomplete="name" maxlength="60" required></label>
+        <label>מייל<input id="jEmail" type="email" class="ltr" autocomplete="email" maxlength="120" required></label>
+        <label>פלאפון <small style="color:var(--muted);font-weight:400">(לא חובה)</small><input id="jPhone" type="tel" class="ltr" autocomplete="tel" maxlength="20"></label>
+        <button class="btn btn-green" type="submit" id="jBtn">כניסה וקבלת קישור אישי</button>
+        <div class="msg" id="jMsg" hidden></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- הדף האישי -->
+  <section id="meView" hidden>
+    <div class="grid2">
+      <div class="stat mine">
+        <div class="lbl">הצטרפו דרכך</div>
+        <div class="big"><span id="myJoiners">0</span><small>מצטרפים</small></div>
+        <ul id="myList"></ul>
+      </div>
+      <div class="stat all">
+        <div class="lbl">סך הכול - כל המחתימים</div>
+        <div class="big"><span id="allJoiners">0</span><small>מצטרפים</small></div>
+        <ul id="allList"></ul>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px">
+      <h2>דיווח על מצטרפים חדשים</h2>
+      <p class="sub">כל דיווח <b>מתווסף</b> למספרים הקיימים. מדווחים רק את החדשים מאז הדיווח הקודם.</p>
+      <form id="repForm" novalidate>
+        <div class="fields" id="repFields"></div>
+        <label>הערה <small style="color:var(--muted);font-weight:400">(לא חובה - למשל: שם הכולל / המקום)</small><input id="rNote" maxlength="300"></label>
+        <button class="btn btn-green" type="submit" id="rBtn">הוספה לספירה</button>
+        <div class="msg" id="rMsg" hidden></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>מסמכים להחתמה</h2>
+      <p class="sub">להורדה ולהדפסה.</p>
+      <div class="docs">
+        <a class="doc" href="/booklet/hoveret-yokra-bayit.pdf?download=1"><span class="th"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></span><span class="tx"><b>חוברת המידע</b><small>כל ההסברים, המסלולים והאישורים</small></span></a>
+        <a class="doc" href="/booklet/poster/tofes.pdf?download=1"><span class="th" style="background-image:url(/booklet/poster/preview/tofes.jpg)"></span><span class="tx"><b>טופס רישום להחתמה</b><small>טבלת רישום ידני (2 עמודים, A4 לרוחב)</small></span></a>
+        <a class="doc" href="/booklet/poster/modaa.pdf?download=1"><span class="th" style="background-image:url(/booklet/poster/preview/modaa.jpg)"></span><span class="tx"><b>מודעה לתלייה A4</b><small>לבית הכנסת ולכולל</small></span></a>
+        <a class="doc" href="/booklet/poster/modaa-a3.pdf?download=1"><span class="th" style="background-image:url(/booklet/poster/preview/modaa-a3.jpg)"></span><span class="tx"><b>מודעה לתלייה A3</b><small>גודל גדול ללוח המודעות</small></span></a>
+        <a class="doc" href="/booklet/poster/modaa-alon.pdf?download=1"><span class="th" style="background-image:url(/booklet/poster/preview/modaa-alon.jpg)"></span><span class="tx"><b>עלון לחלוקה</b><small>גודל B5</small></span></a>
+        <a class="doc" href="/" target="_blank" rel="noopener"><span class="th"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg></span><span class="tx"><b>האתר - רישום מקוון</b><small>lehathila.com - להפנות מי שרוצה להירשם בעצמו</small></span></a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>הדיווחים שלי</h2>
+      <p class="sub">אפשר לבטל דיווח שגוי עד 7 ימים אחרי שנשלח.</p>
+      <div class="tblwrap"><table class="rep"><thead id="repHead"></thead><tbody id="repBody"></tbody></table></div>
+    </div>
+
+    <div class="card">
+      <h2>הקישור האישי שלך</h2>
+      <p class="sub">דרכו נכנסים גם מטלפון או ממחשב אחר. הוא נשלח גם למייל. אל תעבירו אותו לאחרים - כל מחתים נרשם בעצמו.</p>
+      <div class="link-row"><input id="myLink" class="ltr" readonly><button class="btn btn-light btn-sm" id="copyBtn" type="button">העתקה</button></div>
+      <p style="margin:14px 0 0;font-size:14px"><a href="#" id="logout">לא אני / יציאה מהמכשיר הזה</a></p>
+    </div>
+  </section>
+
+  <section id="badView" hidden>
+    <div class="card join">
+      <h2>הקישור אינו תקף</h2>
+      <p class="sub">ייתכן שהקישור הועתק חלקית, או שהגישה הופסקה. אפשר להיכנס מחדש עם המייל - הקישור האישי יישלח אליו.</p>
+      <button class="btn btn-green" id="toJoin" type="button">כניסה עם המייל</button>
+    </div>
+  </section>
+  <p class="foot">השקעה לכתחילה · <a href="/">lehathila.com</a></p>
+</main>
+
+<script>
+(function () {
+  var API = '/api/signer', KEY = 'lh_signer_k';
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function fmt(n) { return Number(n || 0).toLocaleString('he-IL'); }
+  function fmtDate(iso) { var d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('he-IL') + ' ' + d.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }); }
+  function toast(m) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2200); }
+  function show(v) { ['loading', 'joinView', 'meView', 'badView'].forEach(function (x) { $(x).hidden = x !== v; }); }
+  function msg(el, text, ok) { el.hidden = !text; el.textContent = text || ''; el.className = 'msg ' + (ok ? 'ok' : 'err'); }
+
+  var FIELDS = { joiners: ['מצטרפים', 0], pension: ['קרן פנסיה', 0], child: ['חיסכון לכל ילד', 0], hishtalmut: ['קרן השתלמות', 0], gemel: ['קופת גמל להשקעה', 0], sal: ['קרנות סל (₪)', 0], mortgage: ['משכנתה', 0] };
+  var SUB = ['pension', 'child', 'hishtalmut', 'gemel', 'sal', 'mortgage'];
+  var HELP = { joiners: 'מספר האנשים שנרשמו', child: 'מספר הילדים', sal: 'סכום ההשקעה בשקלים', mortgage: 'מעוניינים במשכנתה' };
+  var k = '';
+  try { k = new URLSearchParams(location.search).get('k') || localStorage.getItem(KEY) || ''; } catch (e) { k = ''; }
+
+  function call(body) {
+    return fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); });
+  }
+  function list(el, o) {
+    $(el).innerHTML = SUB.map(function (f) { return '<li><span>' + esc(FIELDS[f][0]) + '</span><b>' + (f === 'sal' ? '₪' : '') + fmt(o[f]) + '</b></li>'; }).join('');
+  }
+  function render(j) {
+    if (j.fields) Object.keys(j.fields).forEach(function (f) { FIELDS[f] = j.fields[f]; });
+    $('who').textContent = j.me.name;
+    $('myJoiners').textContent = fmt(j.mine.joiners); list('myList', j.mine);
+    $('allJoiners').textContent = fmt(j.total.joiners); list('allList', j.total);
+    $('myLink').value = j.me.link;
+    var cols = Object.keys(FIELDS);
+    $('repHead').innerHTML = '<tr><th>תאריך</th>' + cols.map(function (f) { return '<th>' + esc(FIELDS[f][0]) + '</th>'; }).join('') + '<th>הערה</th><th></th></tr>';
+    var week = Date.now() - 7 * 864e5;
+    $('repBody').innerHTML = (j.reports || []).map(function (r) {
+      return '<tr><td>' + fmtDate(r.created_at) + '</td>' + cols.map(function (f) { return '<td>' + (r[f] ? fmt(r[f]) : '·') + '</td>'; }).join('') +
+        '<td class="nt">' + esc(r.note || '') + '</td><td>' + (Date.parse(r.created_at) > week ? '<button type="button" data-undo="' + r.id + '">ביטול</button>' : '') + '</td></tr>';
+    }).join('') || '<tr><td colspan="' + (cols.length + 3) + '" style="color:var(--muted)">עדיין אין דיווחים</td></tr>';
+    show('meView');
+  }
+  function load() {
+    fetch(API + (k ? '?k=' + encodeURIComponent(k) : ''), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.ok) {
+        if (j.me.link) { k = j.me.link.split('k=')[1]; try { localStorage.setItem(KEY, k); } catch (e) {} }
+        if (location.search) history.replaceState(null, '', location.pathname);   // לא להשאיר את הקישור בשורת הכתובת (צילומי מסך)
+        render(j);
+      } else if (k) { show('badView'); }
+      else show('joinView');
+    }).catch(function () { $('loading').textContent = 'שגיאת תקשורת. נסו לרענן את הדף.'; });
+  }
+
+  // שדות הדיווח
+  $('repFields').innerHTML = Object.keys(FIELDS).map(function (f) {
+    return '<label class="' + f + '">' + esc(FIELDS[f][0]) + '<input type="number" inputmode="numeric" min="0" step="1" data-f="' + f + '" placeholder="0">' +
+      (HELP[f] ? '<small style="color:var(--muted);font-weight:400;font-size:12.5px">' + HELP[f] + '</small>' : '') + '</label>';
+  }).join('');
+
+  // כניסה ראשונה
+  $('joinForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = $('jName').value.trim(), email = $('jEmail').value.trim();
+    $('jName').classList.toggle('bad', name.length < 2); $('jEmail').classList.toggle('bad', !/^\S+@\S+\.\S{2,}$/.test(email));
+    if (name.length < 2 || !/^\S+@\S+\.\S{2,}$/.test(email)) return msg($('jMsg'), 'נא למלא שם ומייל תקין');
+    $('jBtn').disabled = true; msg($('jMsg'), '');
+    call({ action: 'join', name: name, email: email, phone: $('jPhone').value.trim() }).then(function (j) {
+      if (j.ok && j.k) { k = j.k; try { localStorage.setItem(KEY, k); } catch (e2) {} load(); toast(j.mailed ? 'הקישור האישי נשלח גם למייל' : 'נרשמת בהצלחה'); }
+      else if (j.ok && j.existing) msg($('jMsg'), 'המייל הזה כבר רשום. ' + (j.mailed ? 'שלחנו אליו שוב את הקישור האישי - היכנסו דרכו.' : 'הקישור האישי נשלח אליו לפני כמה דקות - בדקו בתיבת הדואר (גם בקידומי מכירות / ספאם).'), true);
+      else msg($('jMsg'), { rate_limited: 'יותר מדי הרשמות ממכשיר זה. נסו שוב מחר.', disabled: 'הגישה לכתובת זו הופסקה. לבירור - פנו אלינו.' }[j.error] || 'לא הצלחנו לרשום. בדקו את הפרטים ונסו שוב.');
+    }).catch(function () { msg($('jMsg'), 'שגיאת תקשורת. נסו שוב.'); }).then(function () { $('jBtn').disabled = false; });
+  });
+
+  // דיווח
+  $('repForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var body = { action: 'report', k: k, note: $('rNote').value.trim() }, any = false, desc = [];
+    [].forEach.call(document.querySelectorAll('#repFields input'), function (i) { var v = Math.max(0, Math.floor(Number(i.value) || 0)); body[i.dataset.f] = v; if (v) { any = true; desc.push(FIELDS[i.dataset.f][0] + ': ' + fmt(v)); } });
+    if (!any) return msg($('rMsg'), 'נא למלא לפחות מספר אחד');
+    if (!body.joiners && !confirm('לא מילאתם את מספר המצטרפים. להוסיף בכל זאת?')) return;
+    if (!confirm('להוסיף לספירה?\n' + desc.join('\n'))) return;
+    $('rBtn').disabled = true; msg($('rMsg'), '');
+    call(body).then(function (j) {
+      if (!j.ok) return msg($('rMsg'), j.error === 'bad_link' ? 'הקישור אינו תקף' : 'השליחה נכשלה');
+      [].forEach.call(document.querySelectorAll('#repFields input'), function (i) { i.value = ''; }); $('rNote').value = '';
+      render(j); msg($('rMsg'), j.duplicate ? 'הדיווח הזה כבר נקלט לפני רגע (לא נוסף שוב).' : 'נוסף לספירה. תודה!', true);
+    }).catch(function () { msg($('rMsg'), 'שגיאת תקשורת. נסו שוב.'); }).then(function () { $('rBtn').disabled = false; });
+  });
+
+  $('repBody').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-undo]'); if (!b || !confirm('לבטל את הדיווח הזה? המספרים שבו יורדו מהספירה.')) return;
+    call({ action: 'undo', k: k, id: Number(b.dataset.undo) }).then(function (j) { if (j.ok) { render(j); toast('הדיווח בוטל'); } else toast('לא ניתן לבטל'); });
+  });
+  $('copyBtn').addEventListener('click', function () {
+    var v = $('myLink').value;
+    (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { toast('הקישור הועתק'); }, function () { $('myLink').select(); document.execCommand('copy'); toast('הקישור הועתק'); });
+  });
+  $('logout').addEventListener('click', function (e) {
+    e.preventDefault();
+    if (!confirm('לצאת מהמכשיר הזה? הכניסה מחדש - דרך הקישור האישי שבמייל.')) return;
+    try { localStorage.removeItem(KEY); } catch (e2) {}
+    k = ''; call({ action: 'logout' }).catch(function () {}); show('joinView');
+  });
+  $('toJoin').addEventListener('click', function () { try { localStorage.removeItem(KEY); } catch (e) {} k = ''; call({ action: 'logout' }).catch(function () {}); show('joinView'); });
+  load();
+})();
+</script>
+</body>

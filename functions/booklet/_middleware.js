@@ -6,8 +6,10 @@
 //                                      הגרסה שמוצגת נבחרת ע"י מנהל בדף הניהול (לשונית "גרסאות באתר") ונשמרת ב-D1 -
 //                                      ראה LIVE_BOOKLET ב-api/_notes.js. אישור טיוטה בדף ההערות לא מחליף אותה.
 //   /booklet/poster/tofes.pdf        - טופס הרישום הידני להחתמה (booklet/poster/tofes.html) - רק בדף הניהול (תפריט "הורדת החוברת").
+//   /booklet/poster/*.pdf, *.jpg     - המודעות והטופס: גם למחתימים עם קישור אישי תקף (cookie מדף המחתימים - api/_signers.js).
 //   כל שאר הקבצים כאן - רק למחוברים לדף הניהול.
 import { adminAuth } from "../api/admin/_auth.js";
+import { readSignerCookie, signerByToken } from "../api/_signers.js";
 import { ensureNoteTables, kvGet, kvSet, readFile, saveFile, LIVE_BOOKLET, MAIN_PDF } from "../api/_notes.js";
 
 const FILE_NAMES = {
@@ -15,7 +17,11 @@ const FILE_NAMES = {
   "hoveret-yokra.pdf": ["hoveret-lehathila-yokra.pdf", "השקעה לכתחילה - חוברת מידע (מהדורה מהודרת).pdf"],
   "hoveret-yokra-bayit.pdf": ["hoveret-lehathila.pdf", "השקעה לכתחילה - חוברת מידע.pdf"],
   "tofes.pdf": ["tofes-rishum-lehathila.pdf", "השקעה לכתחילה - טופס רישום.pdf"],
+  "modaa.pdf": ["modaa-lehathila.pdf", "השקעה לכתחילה - מודעה.pdf"],
+  "modaa-a3.pdf": ["modaa-lehathila-a3.pdf", "השקעה לכתחילה - מודעה A3.pdf"],
+  "modaa-alon.pdf": ["alon-lehathila.pdf", "השקעה לכתחילה - עלון.pdf"],
 };
+const SIGNER_FILES = /^\/booklet\/poster\/(?:preview\/)?[a-z0-9-]+\.(?:pdf|jpg)$/;
 const PUBLIC = "/booklet/hoveret-yokra-bayit.pdf";
 
 export async function onRequest(context) {
@@ -61,9 +67,15 @@ export async function onRequest(context) {
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
   }
 
-  const auth = await adminAuth(request, env);
+  let auth = await adminAuth(request, env);
+  // מחתים עם קישור אישי תקף - רק המודעות והטופס
+  if (!auth.ok && SIGNER_FILES.test(url.pathname)) {
+    let signer = null;
+    try { signer = await signerByToken(env, readSignerCookie(request)); } catch { signer = null; }
+    if (signer) auth = { ok: true };
+  }
   if (!auth.ok) {
-    return new Response(null, { status: 302, headers: { Location: "/admin", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
+    return new Response(null, { status: 302, headers: { Location: SIGNER_FILES.test(url.pathname) ? "/signers" : "/admin", "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
   }
 
   const res = await context.next();
