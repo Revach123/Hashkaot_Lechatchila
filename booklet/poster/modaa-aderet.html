@@ -52,10 +52,10 @@ h1 .lm{color:var(--gold)}
 .letters{margin-top:2mm}
 .letters h2{font:900 25pt/1.1 FRL,serif;color:var(--navy)}
 .letters .row{display:flex;justify-content:center;align-items:flex-start;gap:2mm;margin-top:1.6mm}
-.letters img{height:58mm;width:auto;display:block;background:#fff;padding:.6mm;border:.2mm solid var(--gold-l)}
+.letters img{height:77mm;width:auto;display:block;background:#fff;padding:.6mm;border:.2mm solid var(--gold-l)}
 
 .letters .wide{margin-top:2mm}
-.letters .wide img{width:100%;height:auto}
+.letters .wide img{width:112mm;height:auto;margin:0 auto}
 
 /* הקריאה */
 .call{margin-top:2mm;font:700 15pt/1.15 FRL,serif;color:var(--navy)}
@@ -92,19 +92,19 @@ h1 .lm{color:var(--gold)}
 .foot .easy{flex:1;font:700 10.5pt/1.3 FRL,serif;color:var(--navy);text-align:center}
 .foot img{height:20.5mm;display:block}
 
-/* בגרסה זו: המתווה לצד המכתבים, והמכתב הנוסף לכל הרוחב מתחתם */
-.letters .row{align-items:center}
-.letters .row .mid-r{flex:1;border-left:0;border-right:.2mm solid var(--gold-l);padding:0 3mm 0 0;margin-right:1mm}
-.letters .row .plan li{font-size:9.6pt;line-height:1.4;padding:.6mm 0}
-.letters .row .plan li .n{width:4mm}
-p.info{margin-top:2mm;padding:0;font-size:10pt;text-align:center}
 .foot img{height:15mm}
 h1{font-size:41pt}
 .letters h2{font-size:21pt}
 .letters{margin-top:1.4mm}
 .call,.reg{margin-top:1.4mm}
-p.info{margin-top:1.4mm;font-size:9.6pt;line-height:1.35}
 .foot{padding-top:1mm}
+/* המתווה - ארבעה ריבועים לרוחב העמוד, כמו במהדורה הראשונית של המודעות */
+.page>.plan{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6mm;margin-top:1.8mm;list-style:none;text-align:right}
+.pt{display:flex;align-items:center;gap:1.4mm;background:#fff;border:.3mm solid var(--gold-l);border-radius:2.5mm;padding:1.4mm 1.6mm}
+.pt .ic{flex:none;width:6.6mm;height:6.6mm;border-radius:1.8mm;display:grid;place-items:center;background:var(--navy);color:var(--gold-l)}
+.pt .ic svg{width:4mm;height:4mm}
+.pt b{display:block;font:700 8.4pt/1.15 FRL,serif;color:var(--navy)}
+.pt small{display:block;font:400 7pt/1.2 FRL,serif;color:var(--muted);margin-top:.3mm}
 </style>
 </head>
 <body>
@@ -121,22 +121,18 @@ p.info{margin-top:1.4mm;font-size:9.6pt;line-height:1.35}
     <div class="row">
       <img src="img/letter-1.jpg" alt="מכתב גדולי ההוראה - א">
       <img src="img/letter-2.jpg" alt="מכתב גדולי ההוראה - ב">
-      <div class="mid-r">
-      <p class="lbl plan-h">המתווה בקצרה</p>
-    <ul class="plan">
-      <li><span class="n">א.</span><b>מסלולים מנייתיים</b> כגון S&amp;P 500, מדד עולמי וכדו'</li>
-      <li><span class="n">ב.</span><b>אג"ח ממשלות בלבד</b> בהעדפה לאג"ח ממשלות זרות</li>
-      <li><span class="n">ג.</span><b>ללא הלוואה בריבית</b> לבנקים ולחברות</li>
-      <li><span class="n">ד.</span><b>מתווה "גלאט הון"</b> ללא צורך בהיתר עיסקא</li>
-    </ul>
-    </div>
     </div>
     <div class="wide"><img src="img/letter-aderet.png" alt="מכתב נוסף"></div>
   </section>
 
   <p class="call"><span>היענו לקריאת גדולי ההוראה:</span> הירשמו, והשפיעו לדורות!</p>
 
-  <p class="info">ניתן לקבל חוברת הסבר ומידע על דרך ההשקעה לכתחילה, בפקס: בשלוחה 7 בקו המידע, או במייל: <span class="ltr">a033065323@gmail.com</span>, כתבו בשורת הנושא: "חוברת מידע".</p>
+  <section class="plan">
+    <div class="pt"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 16l4-5 3 3 5-7M15 7h3v3"/></svg></span><div><b>מסלולים מנייתיים</b><small>כגון S&amp;P 500, מדד עולמי וכדו'</small></div></div>
+    <div class="pt"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V6a2 2 0 0 1 2-2h12v15.5M4 19.5A1.5 1.5 0 0 0 5.5 21H18M8.5 8h6M8.5 11.5h4"/></svg></span><div><b>באג"ח ממשלות בלבד</b><small>בהעדפה לאג"ח ממשלות זרות</small></div></div>
+    <div class="pt"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/><path d="M4 4l16 16"/></svg></span><div><b>ללא הלוואה בריבית</b><small>לבנקים ולחברות</small></div></div>
+    <div class="pt"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 5.6v6.1c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V5.6Z"/><path d="m8.6 12 2.4 2.4 4.4-4.6"/></svg></span><div><b>מתווה "גלאט הון"</b><small>ללא צורך בהיתר עיסקא</small></div></div>
+  </section>
 
   <section class="reg">
     <div class="phone">
