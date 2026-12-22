@@ -3,11 +3,13 @@
 //   * מייל שיש בו "הצטרפות" (בנושא או בגוף) - שולח לפונה את טופס ההצטרפות (דרך https://lehathila.com/api/join-request).
 //     המייל הזה לא מועבר ל-Gmail, כדי שלא ייווצר מעגל (Gmail מעביר "הצטרפות" לכאן).
 //     כולל מייל שהועבר (Fwd / הועבר) - הטופס נשלח למי שהעביר אותו. תשובה (Re) עוברת ל-Gmail.
+//   * מייל מהמנהל עצמו (הכתובת FORWARD_TO, או כתובת ב-NO_JOIN), גם אם העביר מייל של פונה - לא מקבל את הטופס.
 //   * כל מייל אחר - מועבר כמו שהוא ל-FORWARD_TO (Gmail).
 //
 // הגדרות ב-Worker (Settings ← Variables and Secrets):
 //   JOIN_SECRET  (Secret)  - אותו ערך כמו JOIN_SECRET בפרויקט ה-Pages
 //   FORWARD_TO   (Text)    - אופציונלי, ברירת מחדל a033065323@gmail.com (חייבת להיות כתובת מאומתת ב-Email Routing)
+//   NO_JOIN      (Text)    - אופציונלי: כתובות נוספות (מופרדות בפסיק) שלא יקבלו את הטופס
 
 const DEFAULT_FORWARD = "a033065323@gmail.com";
 const JOIN_URL = "https://lehathila.com/api/join-request";
@@ -30,14 +32,23 @@ export default {
     }
     const h = mail.headers;
     const sender = firstAddress(h["reply-to"]) || firstAddress(h["from"]) || String(message.from || "").toLowerCase();
+    // בודקים גם את ה-From: הודעות "התקבל טופס חדש" של נדרים פלוס מגיעות מ-noreply עם Reply-To אחר, והפעילו את הטופס בטעות
     const autoMail = /^(auto-|yes)/i.test(h["auto-submitted"] || "") || /bulk|junk|list|auto_reply/i.test(h["precedence"] || "")
-      || /mailer-daemon|postmaster|noreply|no-reply/i.test(sender) || sender.endsWith("@lehathila.com");
+      || /mailer-daemon|postmaster|noreply|no-reply/i.test(sender + " " + firstAddress(h["from"])) || sender.endsWith("@lehathila.com");
     // מייל שהועבר (Forward) עם "הצטרפות" - גם השולח שהעביר אותו מקבל את הטופס
     const isForward = /^\s*(fw|fwd|הועבר|העבר|הועברה)\s*:/i.test(mail.subject)
       || /-{3,}\s*(forwarded message|הודעה שהועברה|הודעה מועברת)/i.test(mail.text);
     // תשובה למייל ששלחנו (בנושא שלו יש "הצטרפות") היא פנייה רגילה - עוברת ל-Gmail
     const isReply = !isForward && (!!h["in-reply-to"] || /^\s*(re|השב|תגובה)\s*:/i.test(mail.subject));
     const isJoin = !autoMail && !isReply && KEYWORD.test(mail.subject + "\n" + mail.text);
+
+    // המנהל עצמו לא מקבל טופס. אם המייל כבר עבר ב-Gmail (המסנן שם העביר אותו לכאן) - לא מחזירים אותו, כדי שלא ייווצר מעגל
+    const noJoin = [forwardTo, ...String(env.NO_JOIN || "").split(",")].map((x) => x.trim().toLowerCase()).filter(Boolean);
+    if (isJoin && noJoin.includes(sender)) {
+      console.log("admin mail - no join form", sender);
+      if (h["x-forwarded-for"] || h["x-forwarded-to"]) return;
+      return message.forward(forwardTo);
+    }
 
     if (!isJoin) return message.forward(forwardTo);
 

@@ -17,6 +17,11 @@ function part(type, body) {
   return `Content-Type: ${type}; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${wrap76(b64(body))}\r\n`;
 }
 
+// הסבר למי שרואה את המייל בלי הטופס (רק בגרסאות הטקסט וה-HTML; מי שרואה את הטופס הדינמי לא צריך אותו)
+const DYN_TITLE = 'אם אתם לא רואים את טופס הרישום, יש להגדיר "הפעלת אימייל דינמי".';
+const DYN_STEPS = 'הכנסו להגדרות (בסמל גלגל השיניים שבצד שמאל, מסומן בתמונה המצורפת בעיגול אדום), ובלשונית "כללי" אשרו "הפעלת אימייל דינמי", אח"כ יש לגלול לתחתית העמוד ולאשר את השינויים.';
+const DYN_IMG = `${SITE}/email-dynamic.png`;
+
 export function textBody() {
   return [
     "שלום,",
@@ -25,6 +30,10 @@ export function textBody() {
     "",
     "למילוי טופס הרישום:",
     `${SITE}/#register`,
+    "",
+    DYN_TITLE,
+    DYN_STEPS,
+    `התמונה: ${DYN_IMG}`,
     "",
     `קו מידע והרשמה טלפונית: ${PHONE} (ניתן להשאיר הודעות בשלוחה 8).`,
     "",
@@ -44,6 +53,11 @@ export function htmlBody() {
 <h1 style="font-size:22px;color:#002160;margin:0 0 10px">טופס רישום לחיסכון והשקעות למהדרין</h1>
 <p style="font-size:16px;line-height:1.7;margin:0 0 12px">תודה על פנייתך. מטרתנו להביא לציבור המדקדקים מסלולי פנסיה והשקעות מחקי מדדים, בהידור הגבוה ביותר וללא כל חשש איסורי ריבית ושאר איסורים.</p>
 <p style="text-align:center;margin:20px 0"><a href="${SITE}/#register" style="display:inline-block;background:#346d0c;color:#fff;text-decoration:none;font-weight:bold;font-size:17px;padding:12px 28px;border-radius:999px">למילוי טופס הרישום</a></p>
+<div style="background:#eaf3e1;border:1px solid #c9dfb6;border-radius:10px;padding:12px 14px;margin:0 0 16px;font-size:15px;line-height:1.6">
+<p style="margin:0 0 4px"><b>${DYN_TITLE}</b></p>
+<p style="margin:0 0 10px">${DYN_STEPS}</p>
+<a href="${DYN_IMG}"><img src="${DYN_IMG}" width="526" alt="הגדרות Gmail: גלגל השיניים והאפשרות הפעלת אימייל דינמי" style="display:block;width:100%;max-width:526px;height:auto;border:1px solid #dde3d6;border-radius:6px"></a>
+</div>
 <p style="font-size:15px;margin:0 0 6px">קו מידע והרשמה טלפונית: <b dir="ltr">${PHONE}</b> - ניתן להשאיר הודעות בשלוחה 8.</p>
 <p style="font-size:13px;color:#5b6476;line-height:1.6;margin:14px 0 0">מדובר ברישום בלבד, הרישום אינו מחייב, ואין לראות בדברים המלצה, שיווק, או ייעוץ השקעות, או תחליף לשיקול דעת עצמאי. · <a href="${SITE}/privacy" style="color:#5b6476">מדיניות פרטיות</a></p>
 </div></div></div></body></html>`;
