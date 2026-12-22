@@ -1,6 +1,6 @@
 // Email Worker של lehathila.com - מקבל את כל המיילים ל-info@lehathila.com (Cloudflare Email Routing).
 //
-//   * מייל שיש בו "הצטרפות" (בנושא או בגוף) - שולח לפונה את טופס ההצטרפות (דרך https://lehathila.com/api/join-request).
+//   * מייל שיש בו "הצטרפות" בנושא, או שכל תוכנו הודעה קצרה עם "הצטרפות" (בלי שאלה) - שולח לפונה את טופס ההצטרפות (דרך https://lehathila.com/api/join-request).
 //     המייל הזה לא מועבר ל-Gmail, כדי שלא ייווצר מעגל (Gmail מעביר "הצטרפות" לכאן).
 //     כולל מייל שהועבר (Fwd / הועבר) - הטופס נשלח למי שהעביר אותו. תשובה (Re) עוברת ל-Gmail.
 //   * מייל מהמנהל עצמו (הכתובת FORWARD_TO, או כתובת ב-NO_JOIN), גם אם העביר מייל של פונה - לא מקבל את הטופס.
@@ -14,6 +14,8 @@
 const DEFAULT_FORWARD = "a033065323@gmail.com";
 const JOIN_URL = "https://lehathila.com/api/join-request";
 const KEYWORD = /הצטרפ|הצטרף/;                         // הצטרפות / להצטרף / הצטרפתי
+// "הצטרפות" בגוף המייל מפעילה את הטופס רק בהודעה קצרה (עד כאן תווים, בלי סימן שאלה). הודעה ארוכה / שאלה עוברת ל-Gmail למענה אישי
+const SHORT_BODY = 80;
 // קוראים רק את תחילת המייל: הכותרות (נושא, שולח) ותחילת הטקסט - בלי הקבצים המצורפים.
 // כך גם מייל כבד (עם PDF / תמונות) מטופל באותה דרך ובאותו זמן מעבד קטן: "הצטרפות" ← טופס, אחרת ← Gmail (המייל המלא).
 const READ_LIMIT = 150_000;
@@ -42,7 +44,7 @@ export default {
       || /-{3,}\s*(forwarded message|הודעה שהועברה|הודעה מועברת)/i.test(mail.text));
     // תשובה למייל ששלחנו (בנושא שלו יש "הצטרפות") היא פנייה רגילה - עוברת ל-Gmail
     const isReply = !isForward && (reSubject || !!h["in-reply-to"]);
-    const isJoin = !autoMail && !isReply && KEYWORD.test(mail.subject + "\n" + mail.text);
+    const isJoin = !autoMail && !isReply && (KEYWORD.test(mail.subject) || isShortJoin(mail.own));
 
     // המנהל עצמו לא מקבל טופס. אם המייל כבר עבר ב-Gmail (המסנן שם העביר אותו לכאן) - לא מחזירים אותו, כדי שלא ייווצר מעגל
     const noJoin = [forwardTo, ...String(env.NO_JOIN || "").split(",")].map((x) => x.trim().toLowerCase()).filter(Boolean);
@@ -69,6 +71,16 @@ export default {
     if (!h["x-forwarded-for"] && !h["x-forwarded-to"]) return message.forward(forwardTo);
   },
 };
+
+/** הודעה קצרה שמבקשת להצטרף */
+function isShortJoin(own) { return own.length <= SHORT_BODY && !own.includes("?") && KEYWORD.test(own); }
+
+/** מה שהשולח עצמו כתב: בלי ציטוט, בלי מייל שהועבר ובלי חתימה, ברווחים אחידים */
+function ownText(text) {
+  const lines = text.replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00AD]/g, "").split(/\r?\n/).map((x) => x.trim());
+  const end = lines.findIndex((x) => /^>|^--$|^[-_]{3,}|^(בתאריך|ב-?יום)\s.*\d{4}|^On\s.*\d{4}/i.test(x));
+  return (end < 0 ? lines : lines.slice(0, end)).join(" ").replace(/\s+/g, " ").trim();
+}
 
 /** הבתים הראשונים של המייל בלבד (עד limit) - לא קוראים את שאר הקבצים המצורפים */
 async function readStart(stream, limit) {
@@ -135,7 +147,10 @@ function collectText(bin, depth, out) {
   const enc = (headers["content-transfer-encoding"] || "").toLowerCase();
   const data = enc === "base64" ? b64ToBin(body) : enc === "quoted-printable" ? qpToBin(body) : body;
   let text = decodeCharset(toBytes(data), param(headers["content-type"], "charset"));
-  if (type.startsWith("text/html")) text = text.replace(/<[^>]+>/g, " ");
+  if (type.startsWith("text/html")) {
+    text = text.replace(/<(style|script|head)\b[\s\S]*?<\/\1>/gi, " ").replace(/\r?\n/g, " ")
+      .replace(/<(br|\/?(div|p|tr|blockquote))\b[^>]*>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ");
+  }
   out.push(text.slice(0, 20000));
 }
 
@@ -145,7 +160,7 @@ function parseMail(bytes) {
   for (const k of ["subject", "from", "reply-to"]) if (headers[k]) headers[k] = decodeWords(headers[k]);
   const parts = [];
   collectText(bin, 0, parts);
-  return { headers, subject: headers.subject || "", text: parts.join("\n") };
+  return { headers, subject: headers.subject || "", text: parts.join("\n"), own: ownText(parts.find((x) => x.trim()) || "") };
 }
 
 function firstAddress(v) {

@@ -101,7 +101,7 @@
 ב-D1 ← Console: `SELECT * FROM registrations ORDER BY id DESC;`
 
 ## מייל הצטרפות
-זרימה: מייל עם "הצטרפות" ל-info@lehathila.com (או ל-Gmail, שמעביר לשם במסנן) ← Email Worker ← `/api/join-request` ← CloudMailin ← המייל הדינמי לפונה.
+זרימה: מייל עם "הצטרפות" (בנושא, או בהודעה קצרה בלי שאלה) ל-info@lehathila.com (או ל-Gmail, שמעביר לשם במסנן) ← Email Worker ← `/api/join-request` ← CloudMailin ← המייל הדינמי לפונה.
 
 סודות בפרויקט ה-Pages: `CLOUDMAILIN_USERNAME`, `CLOUDMAILIN_API_KEY`, `JOIN_SECRET`. אופציונלי: `CLOUDMAILIN_TEST_MODE=1`.
 סוד ב-Email Worker: `JOIN_SECRET` (אותו ערך). אופציונלי: `FORWARD_TO`, `NO_JOIN` (כתובות נוספות, מופרדות בפסיק, שלא יקבלו את הטופס; כתובת ה-`FORWARD_TO` מוחרגת תמיד).
