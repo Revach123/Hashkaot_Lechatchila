@@ -32,8 +32,9 @@ export default {
     }
     const h = mail.headers;
     const sender = firstAddress(h["reply-to"]) || firstAddress(h["from"]) || String(message.from || "").toLowerCase();
+    // בודקים גם את ה-From: הודעות "התקבל טופס חדש" של נדרים פלוס מגיעות מ-noreply עם Reply-To אחר, והפעילו את הטופס בטעות
     const autoMail = /^(auto-|yes)/i.test(h["auto-submitted"] || "") || /bulk|junk|list|auto_reply/i.test(h["precedence"] || "")
-      || /mailer-daemon|postmaster|noreply|no-reply/i.test(sender) || sender.endsWith("@lehathila.com");
+      || /mailer-daemon|postmaster|noreply|no-reply/i.test(sender + " " + firstAddress(h["from"])) || sender.endsWith("@lehathila.com");
     // מייל שהועבר (Forward) עם "הצטרפות" - גם השולח שהעביר אותו מקבל את הטופס
     const isForward = /^\s*(fw|fwd|הועבר|העבר|הועברה)\s*:/i.test(mail.subject)
       || /-{3,}\s*(forwarded message|הודעה שהועברה|הודעה מועברת)/i.test(mail.text);
