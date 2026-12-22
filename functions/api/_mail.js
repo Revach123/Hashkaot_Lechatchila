@@ -22,6 +22,13 @@ const DYN_TITLE = 'אם אתם לא רואים את טופס הרישום, יש 
 const DYN_STEPS = 'הכנסו להגדרות (בסמל גלגל השיניים שבצד שמאל, מסומן בתמונה המצורפת בעיגול אדום), ובלשונית "כללי" אשרו "הפעלת אימייל דינמי", אח"כ יש לגלול לתחתית העמוד ולאשר את השינויים.';
 const DYN_IMG = `${SITE}/email-dynamic.png`;
 
+// דרכים נוספות להרשמה, החוברת וקבלת עדכונים (גם אלה רק בגרסאות הטקסט וה-HTML)
+const NEDARIM_URL = "https://nedar.im/F4935";
+const BOOKLET_URL = "https://drive.google.com/file/d/1IjskoAy20OjAxjrqZYS0679ACHvn5Cma/view?usp=sharing";
+const SUBSCRIBE_MAIL = "lechtachila+subscribe@googlegroups.com";
+const UPDATES_TEXT = 'להצטרפות לקבלת עדכונים חשובים, כגון כאשר בעז"ה יפתחו מסלולים במתווה המדובר, שלחו מייל לכתובת:';
+const UPDATES_END = "(ניתן לשלוח גם מייל ריק) ופעלו על פי ההוראות.";
+
 export function textBody() {
   return [
     "שלום,",
@@ -35,7 +42,14 @@ export function textBody() {
     DYN_STEPS,
     `התמונה: ${DYN_IMG}`,
     "",
-    `קו מידע והרשמה טלפונית: ${PHONE} (ניתן להשאיר הודעות בשלוחה 8).`,
+    "ניתן להרשם גם ב:",
+    `• נדרים פלוס: קופת "השקעה לכתחילה": ${NEDARIM_URL}`,
+    `• קו המידע: ${PHONE}, שלוחה 1 (ניתן להשאיר הודעות בשלוחה 8).`,
+    "",
+    "חוברת המידע עם מכתבי הרבנים:",
+    BOOKLET_URL,
+    "",
+    `${UPDATES_TEXT} ${SUBSCRIBE_MAIL} ${UPDATES_END}`,
     "",
     "מדובר ברישום בלבד, הרישום אינו מחייב, ואין לראות בדברים המלצה, שיווק, או ייעוץ השקעות, או תחליף לשיקול דעת עצמאי.",
     "",
@@ -58,7 +72,11 @@ export function htmlBody() {
 <p style="margin:0 0 10px">${DYN_STEPS}</p>
 <a href="${DYN_IMG}"><img src="${DYN_IMG}" width="526" alt="הגדרות Gmail: גלגל השיניים והאפשרות הפעלת אימייל דינמי" style="display:block;width:100%;max-width:526px;height:auto;border:1px solid #dde3d6;border-radius:6px"></a>
 </div>
-<p style="font-size:15px;margin:0 0 6px">קו מידע והרשמה טלפונית: <b dir="ltr">${PHONE}</b> - ניתן להשאיר הודעות בשלוחה 8.</p>
+<p style="font-size:15px;line-height:1.7;margin:0 0 12px"><b>ניתן להרשם גם ב:</b><br>
+• נדרים פלוס: קופת "<a href="${NEDARIM_URL}" style="color:#346d0c">השקעה לכתחילה</a>".<br>
+• קו המידע: <b dir="ltr">${PHONE}</b>, שלוחה 1 (ניתן להשאיר הודעות בשלוחה 8).</p>
+<p style="font-size:15px;line-height:1.7;margin:0 0 12px"><a href="${BOOKLET_URL}" style="color:#346d0c;font-weight:bold">חוברת המידע עם מכתבי הרבנים</a>.</p>
+<p style="font-size:15px;line-height:1.7;margin:0 0 6px">${UPDATES_TEXT} <a href="mailto:${SUBSCRIBE_MAIL}" dir="ltr" style="color:#346d0c">${SUBSCRIBE_MAIL}</a> ${UPDATES_END}</p>
 <p style="font-size:13px;color:#5b6476;line-height:1.6;margin:14px 0 0">מדובר ברישום בלבד, הרישום אינו מחייב, ואין לראות בדברים המלצה, שיווק, או ייעוץ השקעות, או תחליף לשיקול דעת עצמאי. · <a href="${SITE}/privacy" style="color:#5b6476">מדיניות פרטיות</a></p>
 </div></div></div></body></html>`;
 }
