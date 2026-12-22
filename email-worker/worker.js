@@ -36,10 +36,12 @@ export default {
     const autoMail = /^(auto-|yes)/i.test(h["auto-submitted"] || "") || /bulk|junk|list|auto_reply/i.test(h["precedence"] || "")
       || /mailer-daemon|postmaster|noreply|no-reply/i.test(sender + " " + firstAddress(h["from"])) || sender.endsWith("@lehathila.com");
     // מייל שהועבר (Forward) עם "הצטרפות" - גם השולח שהעביר אותו מקבל את הטופס
-    const isForward = /^\s*(fw|fwd|הועבר|העבר|הועברה)\s*:/i.test(mail.subject)
-      || /-{3,}\s*(forwarded message|הודעה שהועברה|הודעה מועברת)/i.test(mail.text);
+    // נושא שמתחיל ב-Re הוא תמיד תשובה - גם אם בציטוט שלמטה מופיע "Forwarded message" (תשובה למייל שהועבר)
+    const reSubject = /^\s*(re|השב|תגובה)\s*:/i.test(mail.subject);
+    const isForward = !reSubject && (/^\s*(fw|fwd|הועבר|העבר|הועברה)\s*:/i.test(mail.subject)
+      || /-{3,}\s*(forwarded message|הודעה שהועברה|הודעה מועברת)/i.test(mail.text));
     // תשובה למייל ששלחנו (בנושא שלו יש "הצטרפות") היא פנייה רגילה - עוברת ל-Gmail
-    const isReply = !isForward && (!!h["in-reply-to"] || /^\s*(re|השב|תגובה)\s*:/i.test(mail.subject));
+    const isReply = !isForward && (reSubject || !!h["in-reply-to"]);
     const isJoin = !autoMail && !isReply && KEYWORD.test(mail.subject + "\n" + mail.text);
 
     // המנהל עצמו לא מקבל טופס. אם המייל כבר עבר ב-Gmail (המסנן שם העביר אותו לכאן) - לא מחזירים אותו, כדי שלא ייווצר מעגל
